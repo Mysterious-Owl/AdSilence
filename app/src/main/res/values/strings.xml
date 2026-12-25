@@ -4,24 +4,96 @@
 
     <string name="status_on">Ads are being blocked</string>
     <string name="status_off">Protection is off</string>
-    <string name="status_paused">Paused, back on within 5 minutes</string>
-    <string name="pause">Pause for 5 minutes</string>
+    <string name="status_paused">Paused</string>
+    <string name="pause">Pause</string>
+    <string name="status_starting">Turning on…</string>
+    <string name="status_not_blocking">On, but not blocking ads</string>
+    <string name="status_not_yet">On, but not blocking yet</string>
+    <string name="setup_title">Finish setup</string>
+    <string name="setup_on">Turn on AdSilence</string>
+    <string name="setup_battery">Keep it running in the background</string>
+    <string name="setup_banks">Skip bank apps</string>
+    <string name="setup_done">Done</string>
+    <string name="activity">Activity</string>
+    <string name="strength_max">Max</string>
+    <string name="app_update">App update</string>
+    <string name="open_app">Open app</string>
+    <string name="status_stopped">Ads are not being blocked</string>
+    <string name="reason_stopped">Another VPN or Android stopped AdSilence.</string>
+    <string name="reason_other_vpn">Another VPN is on. Android allows only one at a time.</string>
+    <string name="reason_private_dns">Private DNS is set to “%1$s”, so lookups go around AdSilence. Set it to Off or Automatic, then return here.</string>
+    <string name="reason_lists_off">All filter lists are switched off.</string>
+    <string name="reason_loading">Getting the block lists…</string>
+    <string name="reason_no_lists">Could not download the block lists. Check your internet.</string>
+    <string name="short_stopped">Stopped. Tap to see why</string>
+    <string name="short_private_dns">Private DNS. Tap to fix</string>
+    <string name="short_lists_off">Lists are off. Tap to fix</string>
+    <string name="short_loading">Getting the lists…</string>
+    <string name="short_no_lists">No lists yet. Tap to fix</string>
+    <string name="fix_turn_on">Turn back on</string>
+    <string name="fix_private_dns">Open settings</string>
+    <string name="fix_update_lists">Try again</string>
+    <string name="fix_choose_lists">Choose lists</string>
+    <string name="leave_off">Leave it off</string>
+    <string name="pause_title">Pause blocking</string>
+    <string name="pause_hint">It turns itself back on.</string>
+    <string name="pause_5">5 minutes</string>
+    <string name="pause_30">30 minutes</string>
+    <string name="pause_60">1 hour</string>
+    <string name="back_on_in">Back on in %1$s</string>
+    <string name="back_on_at">Back on at %1$s</string>
+    <string name="resume_short">Resume</string>
     <string name="resume">Resume now</string>
-    <string name="keep_running">Allow running in the background</string>
     <string name="notification_paused">Ad blocking is paused</string>
-    <string name="status_bypassed">On, but Private DNS is bypassing it</string>
-    <string name="status_no_lists">On, waiting for filter lists</string>
     <string name="turn_on">Turn on</string>
     <string name="turn_off">Turn off</string>
-    <string name="blocked_total">%1$s blocked in total</string>
-    <string name="today_blocked">Blocked today</string>
-    <string name="today_requests">Requests today</string>
+    <string name="today_count">%1$s of %2$s requests today</string>
+    <string name="today_count_off">%1$s of %2$s requests blocked today</string>
+    <string name="tap_to_retry">%1$s Tap to try again.</string>
+    <string name="tap_for_settings">%1$s. Tap for settings.</string>
     <string name="private_dns_warning">Private DNS is set to “%1$s”, so lookups bypass AdSilence. Set it to Off or Automatic, then return here. Tap to open settings.</string>
     <string name="vpn_denied">Android needs your permission to set up the VPN</string>
 
+    <string name="settings">Settings</string>
+    <string name="exceptions">Skipped apps, sites</string>
+    <string name="exceptions_hint">AdSilence leaves these alone.</string>
+    <string name="none_yet">None</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="sites_count">
+        <item quantity="one">%1$d site</item>
+        <item quantity="other">%1$d sites</item>
+    </plurals>
+
+    <string name="something_wrong">Something not working?</string>
+    <string name="fix_title">Something not working?</string>
+    <string name="fix_hint">Tap the app that has the problem. Apps with the newest blocks come first. Not here? Open that app, then come back.</string>
+    <string name="fix_all_blocked">Recently blocked, all apps</string>
+    <string name="fix_row">%1$s · %2$s</string>
+    <string name="fix_empty">Nothing blocked since AdSilence last started, so it is probably not the cause</string>
+    <plurals name="blocked_recently">
+        <item quantity="one">%1$d server blocked in the last %2$d min</item>
+        <item quantity="other">%1$d servers blocked in the last %2$d min</item>
+    </plurals>
+    <string name="blocked_recently_none">Nothing blocked in the last %1$d min</string>
+    <string name="fix_app_title">Fix an app</string>
+    <string name="fix_app_empty">Nothing blocked for this app since AdSilence last started</string>
+    <string name="app_is_excluded">Skips AdSilence, so nothing is blocked for it</string>
+    <string name="newest_blocked">Most recently blocked</string>
+    <string name="just_now">Just now</string>
+    <string name="minutes_ago">%1$d min ago</string>
+    <string name="also_blocked">Also blocked</string>
+    <string name="allow_and_open">Allow and open app</string>
+    <string name="undo">Undo</string>
+    <string name="allowed_now">Allowed by you</string>
+    <string name="allowed_tip">Allowed by you. If the app still fails, close it fully and open it again.</string>
+    <string name="allowed_open_toast">%1$s is allowed. If the app still fails, close it fully and open it again.</string>
+
     <string name="blocked_log">Recently blocked</string>
     <string name="allowed_sites">Allowed sites</string>
-    <string name="excluded_apps">Excluded apps</string>
+    <string name="excluded_apps">Skipped apps</string>
     <string name="dns_title">Who answers your lookups?</string>
     <string name="dns_network">Your network (not encrypted)</string>
     <string name="dns_cloudflare">Cloudflare</string>
@@ -32,13 +104,12 @@
     <string name="dns_fell_back">Encrypted DNS blocked here, using normal DNS</string>
     <string name="dns_strict_failed">Encrypted DNS blocked here, so lookups are stopped</string>
     <string name="dns_name">Encrypted DNS</string>
-    <string name="dns_info">Before an app opens a site, it looks up the site\'s address. Normally your internet provider can read these lookups.\n\nWith encrypted DNS they are sent scrambled to the company you choose. Your provider can no longer read them, but that company can.\n\nThis does not change which ads are blocked. If a network does not allow it, AdSilence uses normal DNS for a while and says so here.</string>
+    <string name="dns_info">Before an app opens a site, it looks up the site\'s address. Normally your internet provider can read these lookups.\n\nWith encrypted DNS they are sent scrambled to the company you choose. Your provider can no longer read them, but that company can.\n\nThis does not change which ads are blocked. If a network does not allow it, AdSilence uses normal DNS for a while and says so on the main screen.</string>
     <string name="strict_dns">Only use encrypted DNS</string>
-    <string name="strict_dns_info">Never falls back to normal DNS, so your lookups are never sent unencrypted.\n\nThe catch: on networks that block encrypted DNS, apps and sites will not load. This includes many hotel, office and airport Wi-Fi sign-in pages. Turn this off, or pause AdSilence, to get online there.\n\nChoose an encrypted DNS provider first. Excluded apps are not affected.</string>
+    <string name="strict_dns_info">Never falls back to normal DNS, so your lookups are never sent unencrypted.\n\nThe catch: on networks that block encrypted DNS, apps and sites will not load. This includes many hotel, office and airport Wi-Fi sign-in pages. Turn this off, or pause AdSilence, to get online there.\n\nChoose an encrypted DNS provider first. Skipped apps are not affected.</string>
     <string name="block_bypass">Stop apps going around AdSilence</string>
-    <string name="block_bypass_info">Some apps and browsers ask their own DNS server instead of your phone\'s, so their ads are not blocked.\n\nThis blocks about 3,500 known servers of that kind, which makes most apps use AdSilence again.\n\nThe catch: a few apps may stop connecting. If one does, exclude it or turn this off. Apps can still get around it with a server that is not on the list.</string>
+    <string name="block_bypass_info">Some apps and browsers ask their own DNS server instead of your phone\'s, so their ads are not blocked.\n\nThis blocks about 3,500 known servers of that kind, which makes most apps use AdSilence again.\n\nThe catch: a few apps may stop connecting. If one does, skip it or turn this off. Apps can still get around it with a server that is not on the list.</string>
     <string name="strength">Blocking strength</string>
-    <string name="strength_is">Blocking strength: %1$s</string>
     <string name="strength_relaxed">Relaxed</string>
     <string name="strength_relaxed_detail">The most common ads. Least likely to break anything.</string>
     <string name="strength_balanced">Balanced</string>
@@ -46,8 +117,8 @@
     <string name="strength_strong">Strong</string>
     <string name="strength_strong_detail">Many more trackers. Some apps or links may stop working.</string>
     <string name="strength_maximum">Maximum</string>
-    <string name="strength_maximum_detail">Blocks the most. Expect to allow a site or exclude an app now and then.</string>
-    <string name="strength_info">Decides how many ad and tracker servers are blocked.\n\n• Relaxed: common ads, with the fewest problems\n• Balanced: adds more trackers and ads inside apps\n• Strong: adds many more trackers, including crash reports and some marketing links\n• Maximum: the largest list\n\nIf something stops working, move one step left, or allow the site under Recently blocked.\n\nNo step can remove ads in YouTube, Facebook, Instagram or Spotify. Changing this may download a few MB.</string>
+    <string name="strength_maximum_detail">Blocks the most. Expect to allow a site or skip an app now and then.</string>
+    <string name="strength_info">Decides how many ad and tracker servers are blocked.\n\n• Relaxed: common ads, with the fewest problems\n• Balanced: adds more trackers and ads inside apps\n• Strong: adds many more trackers, including crash reports and some marketing links\n• Maximum: the largest list\n\nIf something stops working, tap “Something not working?”, or choose a lower step.\n\nNo step can remove ads in YouTube, Facebook, Instagram or Spotify. Changing this may download a few MB.</string>
     <string name="about_strength">About blocking strength</string>
     <string name="about_dns">About encrypted DNS</string>
     <string name="about_strict_dns">About only using encrypted DNS</string>
@@ -61,7 +132,9 @@
     <string name="lists_ready">%1$s domains blocked · updated %2$s</string>
     <string name="lists_ready_undated">%1$s domains blocked</string>
     <string name="update_failed">Update failed. Check your connection and try again.</string>
-    <string name="update_partial">Could not refresh: %1$s</string>
+    <string name="update_partial">Could not refresh: %1$s.</string>
+
+    <string name="update_refused">Did not use the new copy of %1$s, because it looked wrong.</string>
 
     <string name="back">Back</string>
     <string name="add">Add</string>
@@ -71,6 +144,7 @@
     <string name="log_row">%1$d× · %2$s</string>
     <string name="allow_title">Allow %1$s?</string>
     <string name="allow_message">It and its subdomains will no longer be blocked. The app may need a restart to notice.</string>
+    <string name="allow_message_lists">Blocked by %1$s.\n\n%2$s</string>
     <string name="allow">Allow</string>
     <string name="allowed_toast">%1$s is allowed</string>
     <string name="allowed_hint">These sites and their subdomains are never blocked. Tap one to remove it.</string>
@@ -81,10 +155,17 @@
     <string name="remove">Remove</string>
     <string name="apps_hint">Ticked apps skip AdSilence completely. Use this for bank apps and anything that stops working.</string>
     <string name="loading">Loading…</string>
-    <string name="sources_hint">These are the lists for your blocking strength. Changes are applied when you leave this screen.</string>
+    <string name="sources_hint">Using %1$s on this phone. Turn a list off to stop using it and delete it.</string>
+    <string name="source_size">%1$s · %2$s</string>
+    <string name="lists_fresh">Start fresh</string>
+    <string name="lists_fresh_title">Download all lists again?</string>
+    <string name="lists_fresh_message">This replaces every downloaded list with a new copy, about 10 to 20 MB. Blocking keeps working meanwhile, and your allowed sites stay.</string>
+    <string name="check">Check</string>
+    <string name="check_input">Is a site blocked?</string>
+    <string name="check_free">No list blocks this site.</string>
+    <string name="check_allowed">You allowed this site, so it is not blocked.</string>
 
     <string name="channel_name">Protection status</string>
-    <string name="notification_title">Ads are being blocked</string>
     <string name="notification_text">Tap to open AdSilence</string>
 
     <string name="src_ublock">uBlock filters</string>
@@ -112,7 +193,8 @@
     <string name="src_stevenblack_detail">Covers ads inside apps and games, which uBlock\'s lists mostly miss</string>
 
     <string name="app_activity">App activity</string>
-    <string name="usage_hint">A request is an app looking up a server. Excluded apps are not counted.</string>
+    <string name="usage_hint">A request is an app looking up a server. Skipped apps are not counted.</string>
+    <string name="usage_hint_total">%1$s %2$s blocked in total since you installed AdSilence.</string>
     <string name="usage_summary">%1$s requests, %2$s blocked (%3$d%%)</string>
     <string name="usage_row">%1$s requests · %2$s blocked</string>
     <string name="usage_empty">No requests in this period</string>
@@ -129,10 +211,10 @@
     <string name="detail_empty">No servers contacted since AdSilence last started</string>
     <string name="domain_blocked">Blocked · %1$d×</string>
     <string name="domain_allowed">Allowed · %1$d×</string>
-    <string name="exclude_app">Exclude this app</string>
-    <string name="include_app">Stop excluding this app</string>
+    <string name="exclude_app">Skip AdSilence for this app</string>
+    <string name="include_app">Stop skipping AdSilence</string>
 
-    <string name="exclude_banks">Exclude bank and payment apps</string>
+    <string name="exclude_banks">Skip bank and payment apps</string>
     <string name="banks_done">These apps now skip AdSilence</string>
     <string name="banks_none">No bank apps found</string>
     <string name="banks_none_detail">If you have one, tick it in the list.</string>
@@ -144,11 +226,13 @@
     <string name="tile_exists">The button is already in Quick Settings</string>
     <string name="tile_manual">Swipe down twice, tap the pencil icon, then drag AdSilence into your buttons</string>
     <string name="tile_on">On</string>
+    <string name="tile_not_blocking">Not blocking</string>
     <string name="tile_off">Off</string>
     <string name="add_widget">Add home screen widget</string>
     <string name="widget_manual">Press and hold your home screen, tap Widgets, then choose AdSilence</string>
     <string name="widget_on">Ad blocking on</string>
     <string name="widget_paused">Paused</string>
+    <string name="widget_not_blocking">Not blocking ads</string>
     <string name="widget_off">Ad blocking off</string>
     <string name="widget_count">%1$s blocked today</string>
 </resources>

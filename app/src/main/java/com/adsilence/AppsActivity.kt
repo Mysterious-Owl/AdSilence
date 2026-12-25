@@ -68,6 +68,7 @@ class AppsActivity : ListScreen(R.string.excluded_apps, R.string.apps_hint) {
         val prefs = Prefs(this)
         val banks = apps.filter { BankApps.matches(it.id, it.label) }
         prefs.excludedApps = prefs.excludedApps + banks.map { it.id }
+        prefs.banksChecked = true
         apps = apps.sortedWith(compareBy({ it.id !in prefs.excludedApps }, { it.label.lowercase() }))
         refresh()
         AlertDialog.Builder(this)
