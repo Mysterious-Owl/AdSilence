@@ -17,13 +17,18 @@ It cannot remove ads from YouTube, Facebook, Instagram or Spotify. See [Limits](
 
 ## Install
 
-There is no prebuilt download yet, so [build the APK](#build-and-test) and install it:
+1. On your phone, download the APK from the [latest release](https://github.com/Mysterious-Owl/AdSilence/releases/latest).
+2. Open it, and allow installs from your browser if Android asks.
+3. Open AdSilence, tap **Turn on** and accept the VPN request.
+
+Needs Android 8.0 or newer. There are no automatic updates: install newer releases over the old one.
+
+Releases are signed with a certificate that has this SHA-256 fingerprint
+(`apksigner verify --print-certs` shows it):
 
 ```
-adb install -r app/build/outputs/apk/release/app-release.apk
+7461ef60e316470f5803e7d4e7dc12d02edb62856ad220cd943963e05b311a67
 ```
-
-Open AdSilence, tap **Turn on** and accept the VPN request. Needs Android 8.0 or newer.
 
 ## How it works
 
@@ -79,7 +84,9 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 Set `ADSILENCE_LISTS` to a folder of downloaded lists to also check them against everyday sites.
 
-The release build is signed with the local debug key. Create a private key before distributing it.
+Without a release key, builds are signed with your local debug key. To use your own, create
+`~/.adsilence/signing.properties` with `storeFile`, `keyAlias` and `password`. Android will not install
+a build over one signed with a different key.
 
 ## Filter lists
 
