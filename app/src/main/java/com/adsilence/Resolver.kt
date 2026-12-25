@@ -10,23 +10,26 @@ import java.net.Socket
 
 /**
  * Finds answers for lookups that are not blocked. With encrypted DNS chosen it is always tried
- * first; where a network blocks it, ordinary DNS takes over and [fellBack] lets the app say so.
+ * first; where a network blocks it, ordinary DNS takes over, or with [strict] nothing does.
+ * [encryptionFailed] lets the app say so.
  */
 class Resolver(
     private val plain: (ByteArray, Dns.Question) -> ByteArray?,
     private val secure: DohClient?,
+    private val strict: Boolean = false,
     private val now: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     @Volatile private var plainUntil: Long? = null
 
-    val fellBack get() = plainUntil != null
+    val encryptionFailed get() = plainUntil != null
 
     fun resolve(query: ByteArray, question: Dns.Question): ByteArray? {
-        if (secure != null && plainUntil.let { it == null || now() >= it }) {
+        if (secure != null && (strict || plainUntil.let { it == null || now() >= it })) {
             try {
                 return askSecurely(secure, query, question).also { plainUntil = null }
             } catch (_: IOException) {
                 plainUntil = now() + RETRY_AFTER_MS
+                if (strict) return null
             }
         }
         return plain(query, question)

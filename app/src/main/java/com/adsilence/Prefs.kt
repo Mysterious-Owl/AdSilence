@@ -31,6 +31,20 @@ class Prefs(context: Context) {
         get() = DnsProvider.available.find { it.name == raw.getString("dnsProvider", null) } ?: DnsProvider.NETWORK
         set(v) = raw.edit().putString("dnsProvider", v.name).apply()
 
+    /** With encrypted DNS chosen, never fall back to ordinary DNS. */
+    var strictDns: Boolean
+        get() = raw.getBoolean("strictDns", false)
+        set(v) = raw.edit().putBoolean("strictDns", v).apply()
+
+    /** Stop apps from asking other DNS servers, which would go around the blocking. */
+    var blockDnsBypass: Boolean
+        get() = raw.getBoolean("blockDnsBypass", false)
+        set(v) = raw.edit().putBoolean("blockDnsBypass", v).apply()
+
+    var strength: Strength
+        get() = Strength.entries.find { it.name == raw.getString("strength", null) } ?: Strength.BALANCED
+        set(v) = raw.edit().putString("strength", v.name).apply()
+
     /** The sources that went into the current blocklist. */
     var compiledSources: Set<String>
         get() = set("compiledSources")

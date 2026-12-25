@@ -5,12 +5,15 @@ stays on the phone and filters DNS lookups against uBlock Origin's lists.
 
 ## Features
 
-- Blocks ads and trackers in browsers and apps, using about 263,000 blocked domains
+- Blocks ads and trackers in browsers and apps
+- Four blocking strengths, from about 139,000 to 385,000 domains (267,000 by default)
 - Quick Settings tile and home screen widget
 - Per-app counts of requests and blocked requests
 - One-tap exclusion for banking apps, and for any other app
 - Allow list for individual sites, and a five-minute pause
-- Optional encrypted DNS through Cloudflare, Quad9 (Android 14+) or Google
+- Optional encrypted DNS through Cloudflare, Quad9 (Android 14+) or Google, with a strict mode that never
+  falls back to ordinary DNS
+- Optional blocking of the DNS servers that apps use to get around the filter
 - No account, no analytics and no runtime libraries
 
 It cannot remove ads from YouTube, Facebook, Instagram or Spotify. See [Limits](#limits).
@@ -51,7 +54,7 @@ recognises banking and payment apps so they can be excluded from the VPN in one 
 
 - The tunnel thread sleeps until a lookup arrives; there are no periodic timers.
 - Counters are saved after activity only, and the widget is not updated while the screen is off.
-- Android caches blocked answers for five minutes. Changing the allowed sites reopens the VPN,
+- Android caches blocked answers for 15 minutes. Changing the allowed sites reopens the VPN,
   which clears that cache. It is closed first, because replacing it directly can keep the cache.
 - Unchanged lists are neither downloaded nor compiled again, and updates wait if the battery is low.
 - The main screen animates at 30 frames a second, and not at all when animations are turned off.
@@ -64,9 +67,11 @@ DNS filtering sees host names, not pages or URLs.
 - uBlock's cosmetic, script and URL-path rules are skipped. `third-party` and `popup` rules are
   skipped too, because at DNS level they would block visiting those sites directly.
 - A manually set Private DNS server bypasses the app. The main screen warns about this.
-- Apps that use their own encrypted DNS bypass the app.
+- Apps that use their own DNS server bypass the app, unless "Stop apps going around AdSilence" is on. That
+  covers known servers only, and built-in addresses only over IPv4.
 - Encrypted DNS (DNS over HTTPS) is off until a provider is chosen. If a network blocks it, `Resolver`
-  uses ordinary DNS for a minute before trying again, and the main screen says so.
+  uses ordinary DNS for a minute before trying again, and the main screen says so. In strict mode
+  lookups fail instead. The provider's own name is always looked up unencrypted.
 - Android allows one VPN at a time.
 - Per-app counts need Android 10 or newer. They count DNS lookups, not every connection, and
   excluded apps are not counted.
@@ -91,7 +96,7 @@ a build over one signed with a different key.
 ## Filter lists
 
 Lists are downloaded by the app and not bundled: uBlock Origin uAssets (GPL-3.0), EasyList and
-EasyPrivacy, HaGeZi Light, and StevenBlack/hosts. Check their licences before redistributing them.
+EasyPrivacy, HaGeZi (Light, Pro, Pro++ and Encrypted DNS), and StevenBlack/hosts. Check their licences before redistributing them.
 
 ## License
 

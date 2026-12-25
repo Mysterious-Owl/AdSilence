@@ -65,6 +65,15 @@ class FilterTest {
         assertFalse(compile("0.0.0.0 t.co\n||t.co^\$badfilter").isBlocked("t.co"))
     }
 
+    @Test fun eachStrengthHasOneHageziList() {
+        for (s in Strength.entries) {
+            assertEquals(1, ListUpdater.sourcesFor(s).count { it.id.startsWith("hagezi") })
+        }
+        val before = "ublock-filters ublock-badware ublock-privacy ublock-quick-fixes ublock-unbreak " +
+            "easylist easyprivacy hagezi-light stevenblack"
+        assertEquals(before.split(' '), ListUpdater.sourcesFor(Strength.BALANCED).map { it.id })
+    }
+
     @Test fun recognisesDomains() {
         for (s in listOf("a.com", "x-1.y_2.co.in", "1.2.3.com")) assertTrue(s, FilterParser.isDomain(s))
         for (s in listOf("", "com", ".com", "a.", "a..b", "1.2.3.4", "a b.com", "*.com", "a".repeat(64) + ".com")) {
@@ -122,10 +131,8 @@ class FilterTest {
     @Test fun realListsBlockAdsButNotEverydaySites() {
         val dir = System.getenv("ADSILENCE_LISTS")
         assumeTrue(dir != null)
-        val builder = Blocklist.Builder()
-        File(dir!!).listFiles()!!.forEach { f -> f.useLines { FilterParser.parse(it, builder) } }
-        val b = builder.build()
-        println("REAL LIST SIZE ${b.size}")
+        val all = File(dir!!).listFiles()!!.map { it.nameWithoutExtension }
+        val optional = ListUpdater.SOURCES.map { it.id } + "hagezi-doh" // others are uBlock's, always used
         val ads = "googleads.g.doubleclick.net pagead2.googlesyndication.com unityads.unity3d.com " +
             "ms.applovin.com app-measurement.com an.facebook.com"
         val sites = "google.com www.google.com youtube.com www.youtube.com i.ytimg.com facebook.com graph.facebook.com " +
@@ -134,7 +141,20 @@ class FilterTest {
             "mtalk.google.com connectivitycheck.gstatic.com fonts.gstatic.com firebaseinstallations.googleapis.com " +
             "reddit.com x.com t.co linkedin.com telegram.org irctc.co.in onlinesbi.sbi hdfcbank.com wikipedia.org " +
             "cloudflare.com apple.com microsoft.com swiggy.com zomato.com uber.com olacabs.com"
-        assertEquals(emptyList<String>(), ads.split(' ').filterNot(b::isBlocked))
-        assertEquals(emptyList<String>(), sites.split(' ').filter(b::isBlocked))
+        var previous = 0
+        for (strength in Strength.entries) {
+            val used = ListUpdater.sourcesFor(strength).map { it.id } + "hagezi-doh"
+            val builder = Blocklist.Builder()
+            for (name in all) if (name !in optional || name in used) {
+                File(dir, "$name.txt").useLines { FilterParser.parse(it, builder) }
+            }
+            val b = builder.build()
+            println("REAL LIST SIZE $strength ${b.size}")
+            assertTrue("$strength blocks more than the step before", b.size > previous)
+            previous = b.size
+            assertEquals("$strength", emptyList<String>(), ads.split(' ').filterNot(b::isBlocked))
+            assertEquals("$strength", emptyList<String>(), sites.split(' ').filter(b::isBlocked))
+            assertTrue(b.isBlocked("cloudflare-dns.com") && b.isBlocked("dns.google"))
+        }
     }
 }

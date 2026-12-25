@@ -12,6 +12,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
 import android.os.Handler
@@ -59,12 +60,12 @@ class AdVpnService : VpnService() {
         try {
             endPause()
             showNotification()
-            watchNetwork()
+            watchNetwork() // first, as establish() depends on what it finds
             val fd = establish() ?: throw IllegalStateException("VPN permission is missing")
             val old = tunnel
             val resolver = newResolver()
             tunnel = DnsTunnel(
-                fd, resolver, ::appUsingPort,
+                fd, resolver, ::appAsking,
                 onFailure = { mainThread.post { shutDown() } },
             ).also { it.start() }
             old?.stop()
@@ -83,14 +84,16 @@ class AdVpnService : VpnService() {
 
     private fun newResolver(): Resolver {
         val plain = PlainDns({ upstream.ifEmpty { FALLBACK_DNS } }, { protect(it) }, { protect(it) })
-        return Resolver(plain::ask, Prefs(this).dnsProvider.client(this))
+        val prefs = Prefs(this)
+        return Resolver(plain::ask, prefs.dnsProvider.client(this), prefs.strictDns)
     }
 
-    private fun appUsingPort(port: Int): String {
+    private fun appAsking(udp: IpPacket.Udp): String {
         if (Build.VERSION.SDK_INT < 29) return Stats.UNKNOWN_APP
         val uid = try {
             getSystemService(ConnectivityManager::class.java).getConnectionOwnerUid(
-                OsConstants.IPPROTO_UDP, InetSocketAddress(TUNNEL_ADDRESS, port), InetSocketAddress(DNS_ADDRESS, 53),
+                OsConstants.IPPROTO_UDP, InetSocketAddress(TUNNEL_ADDRESS, udp.srcPort),
+                InetSocketAddress(InetAddress.getByAddress(udp.dstAddress), 53),
             )
         } catch (e: RuntimeException) {
             Log.w(TAG, "Could not identify an app", e)
@@ -157,13 +160,19 @@ class AdVpnService : VpnService() {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .addAddress(TUNNEL_ADDRESS, 32)
-            .addDnsServer(DNS_ADDRESS)
             .addRoute(DNS_ADDRESS, 32)
             .allowFamily(OsConstants.AF_INET)
             .allowFamily(OsConstants.AF_INET6) // otherwise Android would cut off IPv6
             .setMtu(MTU)
             .setConfigureIntent(openAppIntent())
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
+        // Android insists on the user's Private DNS server, but could not reach it through this VPN
+        // and nothing would load. Without a DNS server here, it uses the one of the real network.
+        if (privateDnsServer == null) {
+            builder.addDnsServer(DNS_ADDRESS)
+            // Lookups sent straight to these servers are filtered too, and encrypted ones refused.
+            if (Prefs(this).blockDnsBypass) PUBLIC_DNS.forEach { builder.addRoute(it, 32) }
+        }
         // Our own upstream lookups and list downloads must not loop back into the tunnel.
         for (app in Prefs(this).excludedApps + packageName) {
             try {
@@ -186,11 +195,24 @@ class AdVpnService : VpnService() {
             }
 
             override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) = useDnsOf(lp)
-        }.also { cm.registerDefaultNetworkCallback(it) }
+        }.also {
+            // The "default network" would be our own VPN, which hides changes of the real one.
+            val real = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+            when {
+                Build.VERSION.SDK_INT >= 31 -> cm.registerBestMatchingNetworkCallback(real, it, mainThread)
+                Build.VERSION.SDK_INT >= 28 -> cm.requestNetwork(real, it, mainThread)
+                else -> cm.registerDefaultNetworkCallback(it)
+            }
+        }
     }
 
     private fun useDnsOf(lp: LinkProperties) {
-        upstream = lp.dnsServers.filter { it.hostAddress != DNS_ADDRESS }
+        // Our own VPN, which older Android versions may report.
+        if (lp.linkAddresses.any { it.address.hostAddress == TUNNEL_ADDRESS }) return
+        upstream = lp.dnsServers
+        if (Build.VERSION.SDK_INT < 28 || lp.privateDnsServerName == privateDnsServer) return
+        privateDnsServer = lp.privateDnsServerName
+        mainThread.post { restartIfRunning(this) } // see establish()
     }
 
     private fun showNotification() {
@@ -276,13 +298,23 @@ class AdVpnService : VpnService() {
             InetAddress.getByAddress(byteArrayOf(1, 1, 1, 1)),
         )
 
+        // Google, Cloudflare, Quad9, OpenDNS and AdGuard: the ones apps have built in.
+        private val PUBLIC_DNS = listOf(
+            "8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1", "9.9.9.9", "149.112.112.112",
+            "208.67.222.222", "208.67.220.220", "94.140.14.14", "94.140.15.15",
+        )
+
         @Volatile var running = false
             private set
 
         @Volatile private var activeResolver: Resolver? = null
 
         /** Encrypted DNS was chosen but this network does not let it through. */
-        val encryptionUnavailable get() = activeResolver?.fellBack == true
+        val encryptionUnavailable get() = activeResolver?.encryptionFailed == true
+
+        /** The Private DNS server set on the phone, as last seen by the VPN. */
+        @Volatile var privateDnsServer: String? = null
+            private set
 
         /** When protection comes back by itself, or 0 when it is not paused. */
         @Volatile var pausedUntil = 0L

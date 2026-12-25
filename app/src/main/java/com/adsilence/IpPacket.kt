@@ -8,7 +8,9 @@ object IpPacket {
     private const val UDP_HEADER = 8
     private const val TCP_HEADER = 20
 
-    class Udp(val header: ByteArray, val srcPort: Int, val dstPort: Int, val payload: ByteArray)
+    class Udp(val header: ByteArray, val srcPort: Int, val dstPort: Int, val payload: ByteArray) {
+        val dstAddress get() = header.copyOfRange(16, 20)
+    }
 
     fun parseUdp(b: ByteArray, len: Int): Udp? {
         val ihl = headerLength(b, len, UDP) ?: return null

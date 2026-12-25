@@ -11,7 +11,7 @@ object Dns {
     private const val TYPE_SOA = 6
 
     /** Lets Android remember a block rather than ask again; restarting the VPN clears it. */
-    private const val BLOCKED_TTL_SECONDS = 300
+    private const val BLOCKED_TTL_SECONDS = 15 * 60
 
     /** [end] is the offset just past the question section. */
     class Question(val name: String, val type: Int, val end: Int)

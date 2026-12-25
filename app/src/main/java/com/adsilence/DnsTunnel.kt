@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 class DnsTunnel(
     private val tun: ParcelFileDescriptor,
     private val resolver: Resolver,
-    private val ownerOf: (srcPort: Int) -> String,
+    private val ownerOf: (IpPacket.Udp) -> String,
     private val onFailure: () -> Unit,
 ) {
     private val wakePipe = Os.pipe() // closing the write end interrupts poll()
@@ -98,12 +98,12 @@ class DnsTunnel(
             question.name == "use-application-dns.net" ->
                 write(IpPacket.udpReply(udp, Dns.errorReply(query, question, Dns.RCODE_NXDOMAIN)))
             Filter.shouldBlock(question.name) -> {
-                Stats.record(ownerOf(udp.srcPort), question.name, true)
+                Stats.record(ownerOf(udp), question.name, true)
                 write(IpPacket.udpReply(udp, Dns.blockedReply(query, question)))
             }
             else -> {
                 // Must come before replying: the app closes its socket once it has an answer.
-                val app = ownerOf(udp.srcPort)
+                val app = ownerOf(udp)
                 val reply = resolver.resolve(query, question)
                 val disguised = reply != null &&
                     Filter.shouldBlockAlias(question.name, Dns.aliases(reply, question))

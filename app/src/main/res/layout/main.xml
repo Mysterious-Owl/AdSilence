@@ -97,6 +97,41 @@
 
         <LinearLayout style="@style/Card">
 
+            <LinearLayout style="@style/InfoRow">
+
+                <TextView
+                    android:id="@+id/strength_title"
+                    style="@style/MenuRowBesideInfo"
+                    android:background="@null"
+                    android:drawableStart="@drawable/ic_strength" />
+
+                <ImageButton
+                    android:id="@+id/strength_info"
+                    style="@style/InfoButton"
+                    android:contentDescription="@string/about_strength" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/strength"
+                style="@android:style/Widget.Material.SeekBar.Discrete"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginHorizontal="8dp"
+                android:contentDescription="@string/strength" />
+
+            <TextView
+                android:id="@+id/strength_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minLines="2"
+                android:paddingHorizontal="20dp"
+                android:paddingBottom="12dp"
+                android:textColor="@color/text_muted"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
             <TextView
                 android:id="@+id/open_analytics"
                 style="@style/MenuRow"
@@ -120,12 +155,51 @@
                 style="@style/MenuRow"
                 android:drawableStart="@drawable/ic_apps"
                 android:text="@string/excluded_apps" />
+        </LinearLayout>
 
-            <TextView
-                android:id="@+id/dns"
-                style="@style/MenuRow"
-                android:drawableStart="@drawable/ic_lock"
-                android:text="@string/dns_off" />
+        <LinearLayout style="@style/Card">
+
+            <LinearLayout style="@style/InfoRow">
+
+                <TextView
+                    android:id="@+id/dns"
+                    style="@style/MenuRowBesideInfo"
+                    android:drawableStart="@drawable/ic_lock"
+                    android:text="@string/dns_off" />
+
+                <ImageButton
+                    android:id="@+id/dns_info"
+                    style="@style/InfoButton"
+                    android:contentDescription="@string/about_dns" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/InfoRow">
+
+                <Switch
+                    android:id="@+id/strict_dns"
+                    style="@style/MenuRowBesideInfo"
+                    android:drawableStart="@drawable/ic_lock"
+                    android:text="@string/strict_dns" />
+
+                <ImageButton
+                    android:id="@+id/strict_dns_info"
+                    style="@style/InfoButton"
+                    android:contentDescription="@string/about_strict_dns" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/InfoRow">
+
+                <Switch
+                    android:id="@+id/block_bypass"
+                    style="@style/MenuRowBesideInfo"
+                    android:drawableStart="@drawable/ic_bypass"
+                    android:text="@string/block_bypass" />
+
+                <ImageButton
+                    android:id="@+id/block_bypass_info"
+                    style="@style/InfoButton"
+                    android:contentDescription="@string/about_block_bypass" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout style="@style/Card">

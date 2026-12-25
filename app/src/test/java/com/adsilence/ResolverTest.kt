@@ -20,7 +20,8 @@ class ResolverTest {
     }
 
     private fun echo(q: ByteArray) = Dns.errorReply(q, question, 0)
-    private fun resolver(client: DohClient?) = Resolver({ _, _ -> plainCalls++; plainReply }, client, { clock })
+    private fun resolver(client: DohClient?, strict: Boolean = false) =
+        Resolver({ _, _ -> plainCalls++; plainReply }, client, strict, { clock })
 
     @Test fun hidesTheIdAndRestoresIt() {
         val client = Fake { assertEquals(0, u16(it, 0)); echo(it) }
@@ -35,7 +36,7 @@ class ResolverTest {
         val r = resolver(client)
         r.resolve(query, question)
         assertEquals(0, plainCalls)
-        assertFalse(r.fellBack)
+        assertFalse(r.encryptionFailed)
     }
 
     @Test fun fallsBackThenTriesAgain() {
@@ -43,14 +44,26 @@ class ResolverTest {
         val client = Fake { clock += 4000; if (broken) throw IOException() else echo(it) }
         val r = resolver(client)
         assertSame(plainReply, r.resolve(query, question))
-        assertTrue(r.fellBack)
+        assertTrue(r.encryptionFailed)
         r.resolve(query, question)
         assertEquals("no new attempt while waiting", 1, client.calls)
         broken = false
         clock += Resolver.RETRY_AFTER_MS
         r.resolve(query, question)
-        assertFalse(r.fellBack)
+        assertFalse(r.encryptionFailed)
         assertEquals(2, plainCalls)
+    }
+
+    @Test fun strictNeverUsesPlainDns() {
+        var broken = true
+        val client = Fake { clock += 4000; if (broken) throw IOException() else echo(it) }
+        val r = resolver(client, strict = true)
+        assertNull(r.resolve(query, question))
+        assertTrue(r.encryptionFailed)
+        broken = false
+        assertNotNull("tries again at once", r.resolve(query, question))
+        assertFalse(r.encryptionFailed)
+        assertEquals(0, plainCalls)
     }
 
     @Test fun newNetworkIsTriedAtOnce() {

@@ -30,6 +30,28 @@
     <string name="dns_off">Encrypted DNS: off</string>
     <string name="dns_on">Encrypted DNS: %1$s</string>
     <string name="dns_fell_back">Encrypted DNS blocked here, using normal DNS</string>
+    <string name="dns_strict_failed">Encrypted DNS blocked here, so lookups are stopped</string>
+    <string name="dns_name">Encrypted DNS</string>
+    <string name="dns_info">Before an app opens a site, it looks up the site\'s address. Normally your internet provider can read these lookups.\n\nWith encrypted DNS they are sent scrambled to the company you choose. Your provider can no longer read them, but that company can.\n\nThis does not change which ads are blocked. If a network does not allow it, AdSilence uses normal DNS for a while and says so here.</string>
+    <string name="strict_dns">Only use encrypted DNS</string>
+    <string name="strict_dns_info">Never falls back to normal DNS, so your lookups are never sent unencrypted.\n\nThe catch: on networks that block encrypted DNS, apps and sites will not load. This includes many hotel, office and airport Wi-Fi sign-in pages. Turn this off, or pause AdSilence, to get online there.\n\nChoose an encrypted DNS provider first. Excluded apps are not affected.</string>
+    <string name="block_bypass">Stop apps going around AdSilence</string>
+    <string name="block_bypass_info">Some apps and browsers ask their own DNS server instead of your phone\'s, so their ads are not blocked.\n\nThis blocks about 3,500 known servers of that kind, which makes most apps use AdSilence again.\n\nThe catch: a few apps may stop connecting. If one does, exclude it or turn this off. Apps can still get around it with a server that is not on the list.</string>
+    <string name="strength">Blocking strength</string>
+    <string name="strength_is">Blocking strength: %1$s</string>
+    <string name="strength_relaxed">Relaxed</string>
+    <string name="strength_relaxed_detail">The most common ads. Least likely to break anything.</string>
+    <string name="strength_balanced">Balanced</string>
+    <string name="strength_balanced_detail">Most ads and trackers. Best for most people.</string>
+    <string name="strength_strong">Strong</string>
+    <string name="strength_strong_detail">Many more trackers. Some apps or links may stop working.</string>
+    <string name="strength_maximum">Maximum</string>
+    <string name="strength_maximum_detail">Blocks the most. Expect to allow a site or exclude an app now and then.</string>
+    <string name="strength_info">Decides how many ad and tracker servers are blocked.\n\n• Relaxed: common ads, with the fewest problems\n• Balanced: adds more trackers and ads inside apps\n• Strong: adds many more trackers, including crash reports and some marketing links\n• Maximum: the largest list\n\nIf something stops working, move one step left, or allow the site under Recently blocked.\n\nNo step can remove ads in YouTube, Facebook, Instagram or Spotify. Changing this may download a few MB.</string>
+    <string name="about_strength">About blocking strength</string>
+    <string name="about_dns">About encrypted DNS</string>
+    <string name="about_strict_dns">About only using encrypted DNS</string>
+    <string name="about_block_bypass">About stopping apps going around AdSilence</string>
     <string name="filter_lists">Filter lists</string>
     <string name="start_on_boot">Start when the phone restarts</string>
 
@@ -59,7 +81,7 @@
     <string name="remove">Remove</string>
     <string name="apps_hint">Ticked apps skip AdSilence completely. Use this for bank apps and anything that stops working.</string>
     <string name="loading">Loading…</string>
-    <string name="sources_hint">Changes are applied when you leave this screen.</string>
+    <string name="sources_hint">These are the lists for your blocking strength. Changes are applied when you leave this screen.</string>
 
     <string name="channel_name">Protection status</string>
     <string name="notification_title">Ads are being blocked</string>
@@ -81,6 +103,11 @@
     <string name="src_easyprivacy_detail">Web trackers; a uBlock Origin default</string>
     <string name="src_hagezi">HaGeZi Light</string>
     <string name="src_hagezi_detail">Ads and trackers, made for DNS blocking and careful not to break sites</string>
+    <string name="src_hagezi_pro">HaGeZi Pro</string>
+    <string name="src_hagezi_pro_detail">Many more trackers; used at Strong</string>
+    <string name="src_hagezi_max">HaGeZi Pro++</string>
+    <string name="src_hagezi_max_detail">The largest list; used at Maximum</string>
+    <string name="src_doh">Encrypted DNS servers</string>
     <string name="src_stevenblack">StevenBlack hosts</string>
     <string name="src_stevenblack_detail">Covers ads inside apps and games, which uBlock\'s lists mostly miss</string>
 

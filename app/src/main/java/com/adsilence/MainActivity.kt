@@ -21,6 +21,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateUtils
 import android.view.View
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -66,7 +67,66 @@ class MainActivity : Activity() {
             isChecked = Prefs(context).startOnBoot
             setOnCheckedChangeListener { _, on -> Prefs(context).startOnBoot = on }
         }
+        findViewById<Switch>(R.id.strict_dns).apply {
+            isChecked = Prefs(context).strictDns
+            setOnCheckedChangeListener { _, on ->
+                Prefs(context).strictDns = on
+                AdVpnService.restartIfRunning(context)
+            }
+        }
+        findViewById<Switch>(R.id.block_bypass).apply {
+            isChecked = Prefs(context).blockDnsBypass
+            setOnCheckedChangeListener { _, on ->
+                Prefs(context).blockDnsBypass = on
+                ListUpdater.updateInBackground(context) // also restarts the VPN
+                refresh()
+            }
+        }
+        setUpStrength()
+        onClick(R.id.strength_info) { explain(R.string.strength, R.string.strength_info) }
+        onClick(R.id.dns_info) { explain(R.string.dns_name, R.string.dns_info) }
+        onClick(R.id.strict_dns_info) { explain(R.string.strict_dns, R.string.strict_dns_info) }
+        onClick(R.id.block_bypass_info) { explain(R.string.block_bypass, R.string.block_bypass_info) }
         if (Filter.size == 0 && !ListUpdater.updating) ListUpdater.updateInBackground(this)
+    }
+
+    private fun setUpStrength() {
+        val slider = findViewById<SeekBar>(R.id.strength)
+        slider.max = Strength.entries.size - 1
+        slider.progress = Prefs(this).strength.ordinal
+        showStrength(Prefs(this).strength)
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                showStrength(Strength.entries[value])
+                if (!fromUser) return
+                // Wait for the slider to settle: each change may download a list.
+                handler.removeCallbacks(applyStrength)
+                handler.postDelayed(applyStrength, 800)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar) = Unit
+        })
+    }
+
+    private val applyStrength = Runnable {
+        val chosen = Strength.entries[findViewById<SeekBar>(R.id.strength).progress]
+        if (chosen != Prefs(this).strength) {
+            Prefs(this).strength = chosen
+            ListUpdater.updateInBackground(this)
+            refresh()
+        }
+    }
+
+    private fun showStrength(strength: Strength) {
+        val name = getString(strength.title)
+        text(R.id.strength_title, getString(R.string.strength_is, name))
+        text(R.id.strength_detail, getString(strength.detail))
+        if (Build.VERSION.SDK_INT >= 30) findViewById<View>(R.id.strength).stateDescription = name
+    }
+
+    private fun explain(title: Int, message: Int) {
+        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(R.string.ok, null).show()
     }
 
     private fun onClick(id: Int, action: () -> Unit) = findViewById<View>(id).setOnClickListener { action() }
@@ -83,6 +143,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         QuickControls.onChange = null
         handler.removeCallbacks(refresher)
+        handler.removeCallbacks(applyStrength)
+        applyStrength.run() // in case the slider was moved just now
         super.onPause()
     }
 
@@ -151,7 +213,8 @@ class MainActivity : Activity() {
         val provider = Prefs(this).dnsProvider
         return when {
             provider == DnsProvider.NETWORK -> getString(R.string.dns_off)
-            AdVpnService.encryptionUnavailable -> getString(R.string.dns_fell_back)
+            AdVpnService.encryptionUnavailable ->
+                getString(if (Prefs(this).strictDns) R.string.dns_strict_failed else R.string.dns_fell_back)
             else -> getString(R.string.dns_on, getString(provider.title))
         }
     }
@@ -196,6 +259,7 @@ class MainActivity : Activity() {
         if (privateDns != null) text(R.id.warning, getString(R.string.private_dns_warning, privateDns))
 
         text(R.id.dns, dnsStatus())
+        findViewById<View>(R.id.strict_dns).isEnabled = Prefs(this).dnsProvider != DnsProvider.NETWORK
         text(R.id.lists, listStatus())
         findViewById<View>(R.id.update).isEnabled = !ListUpdater.updating
     }
@@ -218,6 +282,7 @@ class MainActivity : Activity() {
     /** A manually chosen Private DNS server is used instead of ours, which defeats blocking. */
     private fun privateDnsServer(): String? {
         if (Build.VERSION.SDK_INT < 28) return null
+        if (AdVpnService.running) return AdVpnService.privateDnsServer
         val cm = getSystemService(ConnectivityManager::class.java)
         return cm.activeNetwork?.let { cm.getLinkProperties(it) }?.privateDnsServerName
     }
