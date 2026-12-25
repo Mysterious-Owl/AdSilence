@@ -1,6 +1,5 @@
 package com.adsilence
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.animation.ValueAnimator
 import android.app.Activity
@@ -137,6 +136,7 @@ class MainActivity : Activity() {
         super.onResume()
         QuickControls.onChange = ::refresh
         AdVpnService.recover(this)
+        findViewById<SeekBar>(R.id.strength).progress = Prefs(this).strength.ordinal // the widget sets it too
         handler.post(refresher)
     }
 
@@ -165,10 +165,6 @@ class MainActivity : Activity() {
 
     private fun turnOn() {
         AdVpnService.start(this)
-        // Protection works without this; it only makes the status notification visible.
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        }
     }
 
     private fun addTile() {

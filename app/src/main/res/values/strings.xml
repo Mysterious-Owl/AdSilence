@@ -148,6 +148,7 @@
     <string name="add_widget">Add home screen widget</string>
     <string name="widget_manual">Press and hold your home screen, tap Widgets, then choose AdSilence</string>
     <string name="widget_on">Ad blocking on</string>
+    <string name="widget_paused">Paused</string>
     <string name="widget_off">Ad blocking off</string>
     <string name="widget_count">%1$s blocked today</string>
 </resources>

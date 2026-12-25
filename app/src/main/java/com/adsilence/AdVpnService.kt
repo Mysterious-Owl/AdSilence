@@ -215,10 +215,15 @@ class AdVpnService : VpnService() {
         mainThread.post { restartIfRunning(this) } // see establish()
     }
 
+    /**
+     * Android requires a notification from a service that keeps running. From Android 13 on it stays
+     * hidden, because the app does not ask for permission to show it; before that it is minimised.
+     */
     private fun showNotification() {
         val manager = getSystemService(NotificationManager::class.java)
+        manager.deleteNotificationChannel("status") // up to 1.4, more prominent
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_MIN),
         )
         val stop = PendingIntent.getService(
             this, 1, stopIntent(this),
@@ -287,7 +292,7 @@ class AdVpnService : VpnService() {
         private const val ACTION_RESTART = "com.adsilence.RESTART"
         private const val RESTART_MS = 500L
         private const val PAUSE_MS = 5 * 60_000L
-        private const val CHANNEL = "status"
+        private const val CHANNEL = "background"
         private const val TUNNEL_ADDRESS = "10.111.222.1"
         private const val DNS_ADDRESS = "10.111.222.2"
         private const val MTU = 8192
@@ -353,7 +358,7 @@ class AdVpnService : VpnService() {
             context.startService(pauseIntent(context))
         }
 
-        private fun pauseIntent(context: Context) =
+        fun pauseIntent(context: Context) =
             Intent(context, AdVpnService::class.java).setAction(ACTION_PAUSE)
 
         fun stop(context: Context) {

@@ -7,7 +7,8 @@ stays on the phone and filters DNS lookups against uBlock Origin's lists.
 
 - Blocks ads and trackers in browsers and apps
 - Four blocking strengths, from about 139,000 to 385,000 domains (267,000 by default)
-- Quick Settings tile and home screen widget
+- Quick Settings tile, and a home screen widget with on/off, pause and blocking strength
+- No notification on Android 13 and newer; older versions show a minimised one, which Android requires
 - Per-app counts of requests and blocked requests
 - One-tap exclusion for banking apps, and for any other app
 - Allow list for individual sites, and a five-minute pause
