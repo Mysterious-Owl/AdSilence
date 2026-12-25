@@ -2,7 +2,7 @@
 
 Downloads are on the [releases page](https://github.com/Mysterious-Owl/AdSilence/releases).
 
-## 1.4.3 (not released yet)
+## 1.4.3
 
 - The code is split into smaller files. The app looks and works the same.
 - One VPN restart less when turning AdSilence on with a Private DNS server set.
