@@ -1,0 +1,49 @@
+package com.adsilence
+
+import android.content.Context
+import android.content.SharedPreferences
+
+class Prefs(context: Context) {
+    val raw: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Whether the user wants protection on; survives reboots. */
+    var enabled: Boolean
+        get() = raw.getBoolean("enabled", false)
+        set(v) = raw.edit().putBoolean("enabled", v).apply()
+
+    var startOnBoot: Boolean
+        get() = raw.getBoolean("startOnBoot", true)
+        set(v) = raw.edit().putBoolean("startOnBoot", v).apply()
+
+    var allowedDomains: Set<String>
+        get() = set("allowedDomains")
+        set(v) = raw.edit().putStringSet("allowedDomains", v).apply()
+
+    var excludedApps: Set<String>
+        get() = set("excludedApps")
+        set(v) = raw.edit().putStringSet("excludedApps", v).apply()
+
+    var disabledSources: Set<String>
+        get() = set("disabledSources")
+        set(v) = raw.edit().putStringSet("disabledSources", v).apply()
+
+    var dnsProvider: DnsProvider
+        get() = DnsProvider.available.find { it.name == raw.getString("dnsProvider", null) } ?: DnsProvider.NETWORK
+        set(v) = raw.edit().putString("dnsProvider", v.name).apply()
+
+    /** The sources that went into the current blocklist. */
+    var compiledSources: Set<String>
+        get() = set("compiledSources")
+        set(v) = raw.edit().putStringSet("compiledSources", v).apply()
+
+    var lastUpdate: Long
+        get() = raw.getLong("lastUpdate", 0)
+        set(v) = raw.edit().putLong("lastUpdate", v).apply()
+
+    var blockedTotal: Long
+        get() = raw.getLong("blockedTotal", 0)
+        set(v) = raw.edit().putLong("blockedTotal", v).apply()
+
+    // SharedPreferences forbids modifying the set it returns, so hand out a copy.
+    private fun set(key: String): Set<String> = raw.getStringSet(key, emptySet())!!.toSet()
+}
