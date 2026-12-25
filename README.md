@@ -18,7 +18,7 @@ trackers and scams.
 5. If you use banking or payment apps, open **Excluded apps** and tap **Exclude bank and payment apps**.
 
 Needs Android 8.0 or newer. There are no automatic updates: install newer releases over the old one,
-and your settings are kept.
+and your settings are kept. The [changelog](CHANGELOG.md) lists what is new.
 
 ## What it can and cannot block
 

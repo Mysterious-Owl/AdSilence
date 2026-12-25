@@ -17,8 +17,8 @@ android {
         applicationId = "com.adsilence"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.2"
+        versionCode = 10
+        versionName = "1.4.3"
     }
 
     signingConfigs {
