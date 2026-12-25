@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/logo_badge" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/app_name"
+                android:textColor="@color/text"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <com.adsilence.PowerView
+            android:id="@+id/power"
+            android:layout_width="232dp"
+            android:layout_height="232dp"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:textColor="@color/text"
+            android:textSize="19sp" />
+
+        <TextView
+            android:id="@+id/blocked"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/text_muted"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/pause"
+            style="@style/TonalButton"
+            android:layout_marginTop="16dp"
+            android:text="@string/pause" />
+
+        <TextView
+            android:id="@+id/warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/warning"
+            android:padding="16dp"
+            android:textColor="@color/warning_text"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/card_button">
+
+            <LinearLayout style="@style/StatTile">
+
+                <TextView android:id="@+id/blocked_today" style="@style/StatNumber" />
+                <TextView style="@style/StatLabel" android:text="@string/today_blocked" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/StatTile">
+
+                <TextView android:id="@+id/requests_today" style="@style/StatNumber" />
+                <TextView style="@style/StatLabel" android:text="@string/today_requests" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                android:id="@+id/open_analytics"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_activity"
+                android:text="@string/app_activity" />
+
+            <TextView
+                android:id="@+id/open_log"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_blocked"
+                android:text="@string/blocked_log" />
+
+            <TextView
+                android:id="@+id/open_allowed"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_allowed"
+                android:text="@string/allowed_sites" />
+
+            <TextView
+                android:id="@+id/open_apps"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_apps"
+                android:text="@string/excluded_apps" />
+
+            <TextView
+                android:id="@+id/dns"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_lock"
+                android:text="@string/dns_off" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                android:id="@+id/add_tile"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_tile"
+                android:text="@string/add_tile" />
+
+            <TextView
+                android:id="@+id/add_widget"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_widget"
+                android:text="@string/add_widget" />
+
+            <TextView
+                android:id="@+id/battery"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_battery"
+                android:text="@string/keep_running" />
+
+            <Switch
+                android:id="@+id/boot"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_boot"
+                android:text="@string/start_on_boot" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                android:id="@+id/open_sources"
+                style="@style/MenuRow"
+                android:drawableStart="@drawable/ic_lists"
+                android:text="@string/filter_lists" />
+
+            <TextView
+                android:id="@+id/lists"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="62dp"
+                android:paddingEnd="20dp"
+                android:textColor="@color/text_muted"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/update"
+                style="@style/TonalButton"
+                android:layout_marginStart="62dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
+                android:text="@string/update_now" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

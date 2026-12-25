@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#F6F8F7</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text">#17211D</color>
+    <color name="text_muted">#5A6862</color>
+    <color name="accent">#0B7A55</color>
+    <color name="off">#5F6B66</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="warning_surface">#FDEBCB</color>
+    <color name="warning_text">#5C3B00</color>
+    <color name="ripple">#22000000</color>
+    <color name="bar_allowed">#A9B8B1</color>
+    <color name="accent_soft">#DDF0E7</color>
+    <color name="power_on_top">#12875F</color>
+    <color name="power_on_bottom">#0A6B57</color>
+    <color name="power_off_top">#6B7772</color>
+    <color name="power_off_bottom">#53605A</color>
+    <color name="power_wave">#26FFFFFF</color>
+</resources>
