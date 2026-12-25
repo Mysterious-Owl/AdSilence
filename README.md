@@ -1,82 +1,95 @@
 # AdSilence
 
 An Android ad blocker that works across browsers and apps, without root. It sets up a VPN that
-stays on the phone and filters DNS lookups against uBlock Origin's lists.
+stays on the phone, looks at which servers apps ask for, and refuses the ones that serve ads,
+trackers and scams.
 
-## Features
-
-- Blocks ads and trackers in browsers and apps
-- Four blocking strengths, from about 139,000 to 385,000 domains (267,000 by default)
-- Quick Settings tile, and a home screen widget with on/off, pause and blocking strength
-- No notification on Android 13 and newer; older versions show a minimised one, which Android requires
-- Per-app counts of requests and blocked requests
-- One-tap exclusion for banking apps, and for any other app
-- Allow list for individual sites, and a five-minute pause
-- Optional encrypted DNS through Cloudflare, Quad9 (Android 14+) or Google, with a strict mode that never
-  falls back to ordinary DNS
-- Optional blocking of the DNS servers that apps use to get around the filter
-- No account, no analytics and no runtime libraries
-
-It cannot remove ads from YouTube, Facebook, Instagram or Spotify. See [Limits](#limits).
+<p>
+  <img src="docs/images/main.png" width="260" alt="Main screen: ads are being blocked, with today's counts and the blocking strength slider">
+  <img src="docs/images/options.png" width="260" alt="Options: app activity, allowed sites, excluded apps, encrypted DNS and more">
+</p>
 
 ## Install
 
 1. On your phone, download the APK from the [latest release](https://github.com/Mysterious-Owl/AdSilence/releases/latest).
 2. Open it, and allow installs from your browser if Android asks.
 3. Open AdSilence, tap **Turn on** and accept the VPN request.
+4. Tap **Allow running in the background**, or some phones will put it to sleep and ads come back.
+5. If you use banking or payment apps, open **Excluded apps** and tap **Exclude bank and payment apps**.
 
-Needs Android 8.0 or newer. There are no automatic updates: install newer releases over the old one.
+Needs Android 8.0 or newer. There are no automatic updates: install newer releases over the old one,
+and your settings are kept.
 
-Releases are signed with a certificate that has this SHA-256 fingerprint
-(`apksigner verify --print-certs` shows it):
+## What it can and cannot block
 
-```
-7461ef60e316470f5803e7d4e7dc12d02edb62856ad220cd943963e05b311a67
-```
+| | Blocked? |
+|---|---|
+| Ads in free games and apps (AdMob, Unity Ads and others) | Mostly |
+| Banners and pop-ups on websites | Mostly |
+| Trackers and analytics | Mostly |
+| Known scam and malware sites | Some; it is not an antivirus |
+| Ads that a website serves from its own address | No |
+| Ads in YouTube, Facebook, Instagram and Spotify | No |
 
-## How it works
+The last two come from the same servers as the content, so blocking them would break the app or site.
+In a browser, Firefox with uBlock Origin can remove many of them.
 
-1. `AdVpnService` creates a VPN that routes only one made-up address: its own DNS server.
-   All other traffic takes its normal path.
-2. `DnsTunnel` reads each lookup. Blocked names get the answer `0.0.0.0`; the rest are forwarded
-   to the DNS server of the current network. If the reply shows that the name is an alias (CNAME)
-   for a blocked one, it is blocked too.
-3. `ListUpdater` downloads the lists, `FilterParser` extracts the rules DNS can enforce, and
-   `Blocklist` stores them as sorted hashes.
+## Features
 
-The lists refresh daily on Wi-Fi, or on mobile data once they are four days old. The log of
-blocked domains is kept in memory only.
+**Blocking strength.** A slider with four steps. Higher steps block more, and break more.
 
-`Filter` decides what is blocked, and `Stats` keeps the counters. `Usage` counts requests per app per day and keeps 30 days. Only counts are saved, never the
-domains. `QuickControls` holds the Quick Settings tile and the home screen widget. `BankApps`
-recognises banking and payment apps so they can be excluded from the VPN in one tap.
+| Strength | Domains | Adds |
+|---|---|---|
+| Relaxed | about 132,000 | The most common ads |
+| Balanced (default) | about 263,000 | More trackers, and ads inside apps |
+| Strong | about 369,000 | Many more trackers, crash reports and some marketing links |
+| Maximum | about 381,000 | The largest list |
 
-## Battery
+**Widget and Quick Settings button.** The widget turns blocking on or off, pauses it for five minutes and
+sets the strength. Make it two rows tall to see the strengths.
 
-- The tunnel thread sleeps until a lookup arrives; there are no periodic timers.
-- Counters are saved after activity only, and the widget is not updated while the screen is off.
-- Android caches blocked answers for 15 minutes. Changing the allowed sites reopens the VPN,
-  which clears that cache. It is closed first, because replacing it directly can keep the cache.
-- Unchanged lists are neither downloaded nor compiled again, and updates wait if the battery is low.
-- The main screen animates at 30 frames a second, and not at all when animations are turned off.
+<img src="docs/images/widget.png" width="360" alt="Widget with on/off, today's blocked count, pause and the four strengths">
+
+**App activity.** How many servers each app asked for, and how many were blocked, over 1, 7 or 30 days.
+
+**Excluded apps and allowed sites.** Leave an app out completely, or allow one site everywhere.
+
+**Encrypted DNS** (off by default). Hides your lookups from your internet provider by sending them to
+Cloudflare, Quad9 (Android 14 and newer) or Google. **Only use encrypted DNS** never falls back to ordinary DNS.
+
+**Stop apps going around AdSilence** (off by default). Blocks about 3,500 DNS servers that apps use to avoid
+filtering.
+
+**No notification** on Android 13 and newer. Older versions show a minimised one, which Android requires. The
+VPN key icon in the status bar also comes from Android.
+
+## If something stops working
+
+1. Open **Recently blocked** and tap the site to allow it.
+2. Or move **Blocking strength** one step left.
+3. Or add the app under **Excluded apps**.
+
+Some bank apps refuse to run while any VPN is on, even when excluded. Turn AdSilence off for those.
+
+If nothing is blocked, check that Android's **Private DNS** is set to Off or Automatic. A Private DNS server
+of your own bypasses AdSilence, and the main screen says so.
+
+## Privacy
+
+- No account, no analytics and no ads.
+- Your traffic does not go through a remote server. Only name lookups are inspected, on the phone.
+- Counts per app are saved for 30 days. The names of sites are kept in memory only and never saved.
+- AdSilence connects to GitHub to download the filter lists, and to the DNS server of your network or the
+  encrypted DNS provider you choose. If a network names no DNS server, it uses Quad9 and Cloudflare.
 
 ## Limits
 
-DNS filtering sees host names, not pages or URLs.
-
-- Ads served from the same domain as the content (YouTube, Instagram, Facebook, Spotify) are not blocked.
-- uBlock's cosmetic, script and URL-path rules are skipped. `third-party` and `popup` rules are
-  skipped too, because at DNS level they would block visiting those sites directly.
-- A manually set Private DNS server bypasses the app. The main screen warns about this.
-- Apps that use their own DNS server bypass the app, unless "Stop apps going around AdSilence" is on. That
-  covers known servers only, and built-in addresses only over IPv4.
-- Encrypted DNS (DNS over HTTPS) is off until a provider is chosen. If a network blocks it, `Resolver`
-  uses ordinary DNS for a minute before trying again, and the main screen says so. In strict mode
-  lookups fail instead. The provider's own name is always looked up unencrypted.
 - Android allows one VPN at a time.
-- Per-app counts need Android 10 or newer. They count DNS lookups, not every connection, and
-  excluded apps are not counted.
-- Some bank apps check for any VPN on the phone, even when excluded. Turn AdSilence off for those.
+- Apps that bring their own DNS server can go around the filter. The switch above covers known servers only,
+  and addresses built into apps only over IPv4.
+- The name of the encrypted DNS provider itself is looked up unencrypted.
+- Per-app counts need Android 10 or newer. They count lookups, not every connection, and leave out excluded apps.
+- Separate profiles, such as Samsung's Secure Folder, are probably not covered.
 
 ## Build and test
 
@@ -88,16 +101,24 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew :app:assembleRelease   # app\build\outputs\apk\release\app-release.apk
 ```
 
-Set `ADSILENCE_LISTS` to a folder of downloaded lists to also check them against everyday sites.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code fits together, the optional tests and
+how to sign with your own key.
 
-Without a release key, builds are signed with your local debug key. To use your own, create
-`~/.adsilence/signing.properties` with `storeFile`, `keyAlias` and `password`. Android will not install
-a build over one signed with a different key.
+## Verify a download
+
+Releases are signed with a certificate that has this SHA-256 fingerprint
+(`apksigner verify --print-certs` shows it):
+
+```
+7461ef60e316470f5803e7d4e7dc12d02edb62856ad220cd943963e05b311a67
+```
 
 ## Filter lists
 
-Lists are downloaded by the app and not bundled: uBlock Origin uAssets (GPL-3.0), EasyList and
-EasyPrivacy, HaGeZi (Light, Pro, Pro++ and Encrypted DNS), and StevenBlack/hosts. Check their licences before redistributing them.
+Downloaded by the app and not bundled: [uBlock Origin uAssets](https://github.com/uBlockOrigin/uAssets),
+[EasyList and EasyPrivacy](https://easylist.to), [HaGeZi](https://github.com/hagezi/dns-blocklists)
+and [StevenBlack/hosts](https://github.com/StevenBlack/hosts). Thank you to their authors. Check their
+licences before redistributing them.
 
 ## License
 
