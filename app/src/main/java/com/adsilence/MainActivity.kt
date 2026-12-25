@@ -1,7 +1,6 @@
 package com.adsilence
 
 import android.annotation.SuppressLint
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.StatusBarManager
@@ -20,7 +19,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateUtils
 import android.view.View
-import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -37,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var power: PowerView
     private lateinit var blockedToday: Counter
     private lateinit var requestsToday: Counter
+    private lateinit var strength: StrengthControl
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,66 +61,22 @@ class MainActivity : Activity() {
         onClick(R.id.open_sources) { open(SourcesActivity::class.java) }
         onClick(R.id.add_tile) { addTile() }
         onClick(R.id.add_widget) { addWidget() }
-        findViewById<Switch>(R.id.boot).apply {
-            isChecked = Prefs(context).startOnBoot
-            setOnCheckedChangeListener { _, on -> Prefs(context).startOnBoot = on }
+        onSwitch(R.id.boot, Prefs(this).startOnBoot) { Prefs(this).startOnBoot = it }
+        onSwitch(R.id.strict_dns, Prefs(this).strictDns) {
+            Prefs(this).strictDns = it
+            AdVpnService.restartIfRunning(this)
         }
-        findViewById<Switch>(R.id.strict_dns).apply {
-            isChecked = Prefs(context).strictDns
-            setOnCheckedChangeListener { _, on ->
-                Prefs(context).strictDns = on
-                AdVpnService.restartIfRunning(context)
-            }
+        onSwitch(R.id.block_bypass, Prefs(this).blockDnsBypass) {
+            Prefs(this).blockDnsBypass = it
+            ListUpdater.updateInBackground(this) // also restarts the VPN
+            refresh()
         }
-        findViewById<Switch>(R.id.block_bypass).apply {
-            isChecked = Prefs(context).blockDnsBypass
-            setOnCheckedChangeListener { _, on ->
-                Prefs(context).blockDnsBypass = on
-                ListUpdater.updateInBackground(context) // also restarts the VPN
-                refresh()
-            }
-        }
-        setUpStrength()
+        strength = StrengthControl(this, ::refresh)
         onClick(R.id.strength_info) { explain(R.string.strength, R.string.strength_info) }
         onClick(R.id.dns_info) { explain(R.string.dns_name, R.string.dns_info) }
         onClick(R.id.strict_dns_info) { explain(R.string.strict_dns, R.string.strict_dns_info) }
         onClick(R.id.block_bypass_info) { explain(R.string.block_bypass, R.string.block_bypass_info) }
         if (Filter.size == 0 && !ListUpdater.updating) ListUpdater.updateInBackground(this)
-    }
-
-    private fun setUpStrength() {
-        val slider = findViewById<SeekBar>(R.id.strength)
-        slider.max = Strength.entries.size - 1
-        slider.progress = Prefs(this).strength.ordinal
-        showStrength(Prefs(this).strength)
-        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                showStrength(Strength.entries[value])
-                if (!fromUser) return
-                // Wait for the slider to settle: each change may download a list.
-                handler.removeCallbacks(applyStrength)
-                handler.postDelayed(applyStrength, 800)
-            }
-
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-            override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        })
-    }
-
-    private val applyStrength = Runnable {
-        val chosen = Strength.entries[findViewById<SeekBar>(R.id.strength).progress]
-        if (chosen != Prefs(this).strength) {
-            Prefs(this).strength = chosen
-            ListUpdater.updateInBackground(this)
-            refresh()
-        }
-    }
-
-    private fun showStrength(strength: Strength) {
-        val name = getString(strength.title)
-        text(R.id.strength_title, getString(R.string.strength_is, name))
-        text(R.id.strength_detail, getString(strength.detail))
-        if (Build.VERSION.SDK_INT >= 30) findViewById<View>(R.id.strength).stateDescription = name
     }
 
     private fun explain(title: Int, message: Int) {
@@ -130,21 +85,25 @@ class MainActivity : Activity() {
 
     private fun onClick(id: Int, action: () -> Unit) = findViewById<View>(id).setOnClickListener { action() }
 
+    private fun onSwitch(id: Int, initially: Boolean, action: (Boolean) -> Unit) = findViewById<Switch>(id).run {
+        isChecked = initially
+        setOnCheckedChangeListener { _, on -> action(on) }
+    }
+
     private fun open(screen: Class<out Activity>) = startActivity(Intent(this, screen))
 
     override fun onResume() {
         super.onResume()
         QuickControls.onChange = ::refresh
         AdVpnService.recover(this)
-        findViewById<SeekBar>(R.id.strength).progress = Prefs(this).strength.ordinal // the widget sets it too
+        strength.sync()
         handler.post(refresher)
     }
 
     override fun onPause() {
         QuickControls.onChange = null
         handler.removeCallbacks(refresher)
-        handler.removeCallbacks(applyStrength)
-        applyStrength.run() // in case the slider was moved just now
+        strength.applyNow()
         super.onPause()
     }
 
@@ -281,28 +240,6 @@ class MainActivity : Activity() {
         if (AdVpnService.running) return AdVpnService.privateDnsServer
         val cm = getSystemService(ConnectivityManager::class.java)
         return cm.activeNetwork?.let { cm.getLinkProperties(it) }?.privateDnsServerName
-    }
-
-    /** Rolls a number up to its new value. */
-    private class Counter(private val view: TextView) {
-        private var target = -1L
-        private var animator: ValueAnimator? = null
-
-        fun show(value: Long) {
-            if (value == target) return
-            val from = target.coerceAtLeast(0)
-            target = value
-            animator?.cancel()
-            animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 600
-                addUpdateListener {
-                    // Finish on the exact value, which a float could not represent.
-                    val f = it.animatedFraction
-                    view.text = formatNumber(if (f >= 1f) value else from + ((value - from) * f).toLong())
-                }
-                start()
-            }
-        }
     }
 
     private companion object {

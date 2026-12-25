@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BankAppsTest {
+    @Test fun goesByPackageOrName() {
+        assertTrue(BankApps.matches("com.phonepe.app", "PhonePe"))
+        assertTrue(BankApps.matches("com.example.x", "HDFC Bank"))
+        assertTrue(BankApps.matches("com.canarabank.mobility", "ai1"))
+        assertFalse(BankApps.matches("com.android.chrome", "Chrome"))
+        assertFalse(BankApps.matches("com.whatsapp", "WhatsApp"))
+        assertFalse(BankApps.matches("com.x.occupied", "Cupid"))
+    }
+
     @Test fun recognisesBankAppsWithoutTheirNames() {
         val apps = "com.csam.icici.bank.imobile com.google.android.apps.nbu.paisa.user com.ge.capital.konysbiapp " +
             "com.phonepe.app org.npci.token.hdfc com.dreamplug.androidapp in.org.npci.upiapp net.one97.paytm " +

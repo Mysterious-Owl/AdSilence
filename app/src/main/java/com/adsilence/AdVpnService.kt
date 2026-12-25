@@ -1,18 +1,10 @@
 package com.adsilence
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
-import android.net.LinkProperties
-import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
 import android.os.Handler
@@ -38,9 +30,14 @@ class AdVpnService : VpnService() {
     private val saver = Executors.newSingleThreadScheduledExecutor()
     private val savePending = AtomicBoolean()
     private val resume = Runnable { start(this) }
-    private var callback: ConnectivityManager.NetworkCallback? = null
-
-    @Volatile private var upstream: List<InetAddress> = emptyList()
+    private val network = NetworkWatcher(
+        this, TUNNEL_ADDRESS, mainThread,
+        onSwitch = { activeResolver?.onNetworkChanged() },
+        onPrivateDns = {
+            privateDnsServer = it
+            if (tunnel != null) restart() // see establish()
+        },
+    )
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -59,8 +56,8 @@ class AdVpnService : VpnService() {
         // Everything else means "run": the app, a restart by Android, or always-on VPN.
         try {
             endPause()
-            showNotification()
-            watchNetwork() // first, as establish() depends on what it finds
+            StatusNotification.show(this)
+            network.start() // first, as establish() depends on what it finds
             val fd = establish() ?: throw IllegalStateException("VPN permission is missing")
             val old = tunnel
             val resolver = newResolver()
@@ -83,7 +80,7 @@ class AdVpnService : VpnService() {
     }
 
     private fun newResolver(): Resolver {
-        val plain = PlainDns({ upstream.ifEmpty { FALLBACK_DNS } }, { protect(it) }, { protect(it) })
+        val plain = PlainDns({ network.dnsServers.ifEmpty { FALLBACK_DNS } }, { protect(it) }, { protect(it) })
         val prefs = Prefs(this)
         return Resolver(plain::ask, prefs.dnsProvider.client(this), prefs.strictDns)
     }
@@ -128,7 +125,7 @@ class AdVpnService : VpnService() {
         closeTunnel()
         pausedUntil = System.currentTimeMillis() + PAUSE_MS
         mainThread.postDelayed(resume, PAUSE_MS)
-        showNotification()
+        StatusNotification.show(this)
         QuickControls.refresh(this)
     }
 
@@ -164,7 +161,7 @@ class AdVpnService : VpnService() {
             .allowFamily(OsConstants.AF_INET)
             .allowFamily(OsConstants.AF_INET6) // otherwise Android would cut off IPv6
             .setMtu(MTU)
-            .setConfigureIntent(openAppIntent())
+            .setConfigureIntent(StatusNotification.openApp(this))
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
         // Android insists on the user's Private DNS server, but could not reach it through this VPN
         // and nothing would load. Without a DNS server here, it uses the one of the real network.
@@ -183,79 +180,6 @@ class AdVpnService : VpnService() {
         }
         return builder.establish()
     }
-
-    /** Keeps [upstream] pointing at the DNS servers of the current Wi-Fi or mobile network. */
-    private fun watchNetwork() {
-        if (callback != null) return
-        val cm = getSystemService(ConnectivityManager::class.java)
-        cm.activeNetwork?.let { cm.getLinkProperties(it) }?.let(::useDnsOf)
-        callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                activeResolver?.onNetworkChanged()
-            }
-
-            override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) = useDnsOf(lp)
-        }.also {
-            // The "default network" would be our own VPN, which hides changes of the real one.
-            val real = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
-            when {
-                Build.VERSION.SDK_INT >= 31 -> cm.registerBestMatchingNetworkCallback(real, it, mainThread)
-                Build.VERSION.SDK_INT >= 28 -> cm.requestNetwork(real, it, mainThread)
-                else -> cm.registerDefaultNetworkCallback(it)
-            }
-        }
-    }
-
-    private fun useDnsOf(lp: LinkProperties) {
-        // Our own VPN, which older Android versions may report.
-        if (lp.linkAddresses.any { it.address.hostAddress == TUNNEL_ADDRESS }) return
-        upstream = lp.dnsServers
-        if (Build.VERSION.SDK_INT < 28 || lp.privateDnsServerName == privateDnsServer) return
-        privateDnsServer = lp.privateDnsServerName
-        mainThread.post { restartIfRunning(this) } // see establish()
-    }
-
-    /**
-     * Android requires a notification from a service that keeps running. From Android 13 on it stays
-     * hidden, because the app does not ask for permission to show it; before that it is minimised.
-     */
-    private fun showNotification() {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.deleteNotificationChannel("status") // up to 1.4, more prominent
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_MIN),
-        )
-        val stop = PendingIntent.getService(
-            this, 1, stopIntent(this),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val paused = pausedUntil != 0L
-        val other = if (paused) {
-            PendingIntent.getService(this, 2, Intent(this, AdVpnService::class.java), PendingIntent.FLAG_IMMUTABLE)
-        } else {
-            PendingIntent.getService(this, 3, pauseIntent(this), PendingIntent.FLAG_IMMUTABLE)
-        }
-        val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_logo)
-            .setContentTitle(getString(if (paused) R.string.notification_paused else R.string.notification_title))
-            .setContentText(getString(R.string.notification_text))
-            .setContentIntent(openAppIntent())
-            .setOngoing(true)
-            .addAction(
-                Notification.Action.Builder(null, getString(if (paused) R.string.resume else R.string.pause), other).build(),
-            )
-            .addAction(Notification.Action.Builder(null, getString(R.string.turn_off), stop).build())
-            .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
-        } else {
-            startForeground(1, notification)
-        }
-    }
-
-    private fun openAppIntent() = PendingIntent.getActivity(
-        this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-    )
 
     /** The user started another VPN or removed our permission in system settings. */
     override fun onRevoke() {
@@ -280,8 +204,8 @@ class AdVpnService : VpnService() {
         Stats.onRecord = null
         endPause()
         closeTunnel()
-        callback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
-        callback = null
+        network.stop()
+        privateDnsServer = null
         Stats.save(this)
         QuickControls.refresh(this)
     }
@@ -292,7 +216,6 @@ class AdVpnService : VpnService() {
         private const val ACTION_RESTART = "com.adsilence.RESTART"
         private const val RESTART_MS = 500L
         private const val PAUSE_MS = 5 * 60_000L
-        private const val CHANNEL = "background"
         private const val TUNNEL_ADDRESS = "10.111.222.1"
         private const val DNS_ADDRESS = "10.111.222.2"
         private const val MTU = 8192

@@ -31,13 +31,4 @@ class UsageTest {
         for (d in listOf("a", "b", "a", "c")) log.add(d, true, 0)
         assertEquals(listOf("c" to 1, "a" to 2), log.newestFirst().map { it.domain to it.count })
     }
-
-    @Test fun recognisesBankApps() {
-        assertTrue(BankApps.matches("com.phonepe.app", "PhonePe"))
-        assertTrue(BankApps.matches("com.example.x", "HDFC Bank"))
-        assertTrue(BankApps.matches("com.canarabank.mobility", "ai1"))
-        assertFalse(BankApps.matches("com.android.chrome", "Chrome"))
-        assertFalse(BankApps.matches("com.whatsapp", "WhatsApp"))
-        assertFalse(BankApps.matches("com.x.occupied", "Cupid"))
-    }
 }

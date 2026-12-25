@@ -15,7 +15,7 @@ class SourcesActivity : ListScreen(R.string.filter_lists, R.string.sources_hint)
     private fun refresh() {
         val disabled = Prefs(this).disabledSources
         show(
-            ListUpdater.sourcesFor(Prefs(this).strength).map {
+            Sources.at(Prefs(this).strength).map {
                 Row(it.id, getString(it.title), getString(it.detail), null, it.id !in disabled)
             },
             R.string.loading,

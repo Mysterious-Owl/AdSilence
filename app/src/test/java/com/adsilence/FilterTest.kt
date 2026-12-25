@@ -67,11 +67,11 @@ class FilterTest {
 
     @Test fun eachStrengthHasOneHageziList() {
         for (s in Strength.entries) {
-            assertEquals(1, ListUpdater.sourcesFor(s).count { it.id.startsWith("hagezi") })
+            assertEquals(1, Sources.at(s).count { it.id.startsWith("hagezi") })
         }
         val before = "ublock-filters ublock-badware ublock-privacy ublock-quick-fixes ublock-unbreak " +
             "easylist easyprivacy hagezi-light stevenblack"
-        assertEquals(before.split(' '), ListUpdater.sourcesFor(Strength.BALANCED).map { it.id })
+        assertEquals(before.split(' '), Sources.at(Strength.BALANCED).map { it.id })
     }
 
     @Test fun recognisesDomains() {
@@ -132,7 +132,7 @@ class FilterTest {
         val dir = System.getenv("ADSILENCE_LISTS")
         assumeTrue(dir != null)
         val all = File(dir!!).listFiles()!!.map { it.nameWithoutExtension }
-        val optional = ListUpdater.SOURCES.map { it.id } + "hagezi-doh" // others are uBlock's, always used
+        val optional = Sources.ALL.map { it.id } + "hagezi-doh" // others are uBlock's, always used
         val ads = "googleads.g.doubleclick.net pagead2.googlesyndication.com unityads.unity3d.com " +
             "ms.applovin.com app-measurement.com an.facebook.com"
         val sites = "google.com www.google.com youtube.com www.youtube.com i.ytimg.com facebook.com graph.facebook.com " +
@@ -143,7 +143,7 @@ class FilterTest {
             "cloudflare.com apple.com microsoft.com swiggy.com zomato.com uber.com olacabs.com"
         var previous = 0
         for (strength in Strength.entries) {
-            val used = ListUpdater.sourcesFor(strength).map { it.id } + "hagezi-doh"
+            val used = Sources.at(strength).map { it.id } + "hagezi-doh"
             val builder = Blocklist.Builder()
             for (name in all) if (name !in optional || name in used) {
                 File(dir, "$name.txt").useLines { FilterParser.parse(it, builder) }
