@@ -41,6 +41,16 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".LogActivity" android:exported="false" />
         <activity android:name=".AllowedActivity" android:exported="false" />
+        <activity
+            android:name=".PauseActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/SheetTheme" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".FixActivity" android:exported="false" />
+        <activity android:name=".FixAppActivity" android:exported="false" />
+        <activity android:name=".ExceptionsActivity" android:exported="false" />
         <activity android:name=".AppsActivity" android:exported="false" />
         <activity android:name=".SourcesActivity" android:exported="false" />
 

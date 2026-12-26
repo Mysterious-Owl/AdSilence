@@ -1,5 +1,6 @@
 package com.adsilence
 
+import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.os.SystemClock
 import android.system.OsConstants
 import android.util.Log
 import java.net.InetAddress
@@ -30,6 +32,7 @@ class AdVpnService : VpnService() {
     private val saver = Executors.newSingleThreadScheduledExecutor()
     private val savePending = AtomicBoolean()
     private val resume = Runnable { start(this) }
+    private val pauseOver = AlarmManager.OnAlarmListener { start(this) }
     private val network = NetworkWatcher(
         this, TUNNEL_ADDRESS, mainThread,
         onSwitch = { activeResolver?.onNetworkChanged() },
@@ -40,13 +43,16 @@ class AdVpnService : VpnService() {
     )
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        starting = false
         if (intent?.action == ACTION_STOP) {
             Prefs(this).enabled = false
+            Prefs(this).interrupted = false
             shutDown(startId)
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_PAUSE) {
-            pause()
+            if (running || pausedUntil != 0L) pause(intent.getLongExtra(EXTRA_LENGTH, PauseLength.SHORT.millis))
+            else shutDown(startId) // nothing to pause
             return START_STICKY
         }
         if (intent?.action == ACTION_RESTART && tunnel != null) {
@@ -55,7 +61,14 @@ class AdVpnService : VpnService() {
         }
         // Everything else means "run": the app, a restart by Android, or always-on VPN.
         try {
+            // Android stopped the app during a pause: carry on with what is left of it.
+            val pauseLeft = if (intent == null || intent.action == ACTION_RECOVER) Pause.left(Prefs(this).pausedUntil) else 0
+            if (pauseLeft > 0 && !running) {
+                pause(pauseLeft)
+                return START_STICKY
+            }
             endPause()
+            Prefs(this).pausedUntil = 0
             StatusNotification.show(this)
             network.start() // first, as establish() depends on what it finds
             val fd = establish() ?: throw IllegalStateException("VPN permission is missing")
@@ -63,17 +76,18 @@ class AdVpnService : VpnService() {
             val resolver = newResolver()
             tunnel = DnsTunnel(
                 fd, resolver, ::appAsking,
-                onFailure = { mainThread.post { shutDown() } },
+                onFailure = { mainThread.post { giveUp() } },
             ).also { it.start() }
             old?.stop()
             activeResolver = resolver
             running = true
             Prefs(this).enabled = true
+            Prefs(this).interrupted = false
             Stats.onRecord = ::scheduleSave
             QuickControls.refresh(this)
         } catch (e: Exception) {
             Log.e(TAG, "Could not start the VPN", e)
-            shutDown(startId)
+            giveUp(startId)
             return START_NOT_STICKY
         }
         return START_STICKY
@@ -119,12 +133,18 @@ class AdVpnService : VpnService() {
 
     private fun screenOn() = getSystemService(PowerManager::class.java).isInteractive
 
-    /** Takes the VPN down for a few minutes but keeps the service, which brings it back. */
-    private fun pause() {
-        if (tunnel == null) return
+    /**
+     * Takes the VPN down for a while but keeps the service, which brings it back. An alarm, because
+     * a plain timer stands still while the phone sleeps. This kind needs no permission.
+     */
+    private fun pause(length: Long) {
         closeTunnel()
-        pausedUntil = System.currentTimeMillis() + PAUSE_MS
-        mainThread.postDelayed(resume, PAUSE_MS)
+        endPause()
+        pausedUntil = System.currentTimeMillis() + length
+        Prefs(this).pausedUntil = pausedUntil
+        getSystemService(AlarmManager::class.java).setExact(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + length, TAG, pauseOver, mainThread,
+        )
         StatusNotification.show(this)
         QuickControls.refresh(this)
     }
@@ -151,6 +171,7 @@ class AdVpnService : VpnService() {
     private fun endPause() {
         pausedUntil = 0
         mainThread.removeCallbacks(resume)
+        getSystemService(AlarmManager::class.java).cancel(pauseOver)
     }
 
     private fun establish(): ParcelFileDescriptor? {
@@ -184,13 +205,19 @@ class AdVpnService : VpnService() {
     /** The user started another VPN or removed our permission in system settings. */
     override fun onRevoke() {
         Prefs(this).enabled = false
-        shutDown()
+        giveUp()
     }
 
     override fun onDestroy() {
         release()
         saver.shutdownNow()
         super.onDestroy()
+    }
+
+    /** Stops without having been asked to, which the user should hear about. */
+    private fun giveUp(startId: Int = -1) {
+        Prefs(this).interrupted = true
+        shutDown(startId)
     }
 
     /** With a [startId], a newer start request that is already queued keeps the service alive. */
@@ -214,8 +241,9 @@ class AdVpnService : VpnService() {
         private const val ACTION_STOP = "com.adsilence.STOP"
         private const val ACTION_PAUSE = "com.adsilence.PAUSE"
         private const val ACTION_RESTART = "com.adsilence.RESTART"
+        private const val ACTION_RECOVER = "com.adsilence.RECOVER"
+        private const val EXTRA_LENGTH = "length"
         private const val RESTART_MS = 500L
-        private const val PAUSE_MS = 5 * 60_000L
         private const val TUNNEL_ADDRESS = "10.111.222.1"
         private const val DNS_ADDRESS = "10.111.222.2"
         private const val MTU = 8192
@@ -235,6 +263,10 @@ class AdVpnService : VpnService() {
         @Volatile var running = false
             private set
 
+        /** Between asking Android to start the service and the service running. */
+        @Volatile var starting = false
+            private set
+
         @Volatile private var activeResolver: Resolver? = null
 
         /** Encrypted DNS was chosen but this network does not let it through. */
@@ -249,8 +281,14 @@ class AdVpnService : VpnService() {
             private set
 
         /** Starts protection, or re-applies settings if already running. */
-        fun start(context: Context) {
-            context.startForegroundService(Intent(context, AdVpnService::class.java))
+        fun start(context: Context) = start(context, null)
+
+        /** Starts protection after Android stopped it, or carries on with a pause that is not over yet. */
+        fun startAgain(context: Context) = start(context, ACTION_RECOVER)
+
+        private fun start(context: Context, action: String?) {
+            context.startForegroundService(Intent(context, AdVpnService::class.java).setAction(action))
+            starting = !running
         }
 
         /** Applies changed settings. A new VPN also makes Android forget cached answers. */
@@ -263,26 +301,37 @@ class AdVpnService : VpnService() {
          * the app without telling it. Leaves any other VPN alone.
          */
         fun recover(context: Context) {
-            if (running || pausedUntil != 0L || !Prefs(context).enabled) return
-            val cm = context.getSystemService(ConnectivityManager::class.java)
-            @Suppress("DEPRECATION")
-            val vpnActive = cm.allNetworks.any {
-                cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-            }
-            if (vpnActive || prepare(context) != null) return
+            if (running || starting || pausedUntil != 0L || !Prefs(context).enabled) return
+            if (otherVpnActive(context) || prepare(context) != null) return
             try {
-                start(context)
+                startAgain(context)
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Android does not allow starting from the background now", e)
             }
         }
 
-        fun pause(context: Context) {
-            context.startService(pauseIntent(context))
+        /** Only meaningful while AdSilence itself is not running, as it is a VPN too. */
+        fun otherVpnActive(context: Context): Boolean {
+            val cm = context.getSystemService(ConnectivityManager::class.java)
+            @Suppress("DEPRECATION")
+            return cm.allNetworks.any {
+                cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+            }
         }
 
-        fun pauseIntent(context: Context) =
-            Intent(context, AdVpnService::class.java).setAction(ACTION_PAUSE)
+        /** Protection was stopped by something else, and the user is fine with that. */
+        fun leaveOff(context: Context) {
+            Prefs(context).enabled = false
+            Prefs(context).interrupted = false
+            QuickControls.refresh(context)
+        }
+
+        /** Pauses, or changes the length of a pause. */
+        fun pause(context: Context, length: PauseLength) {
+            context.startService(
+                Intent(context, AdVpnService::class.java).setAction(ACTION_PAUSE).putExtra(EXTRA_LENGTH, length.millis),
+            )
+        }
 
         fun stop(context: Context) {
             context.startService(stopIntent(context))
