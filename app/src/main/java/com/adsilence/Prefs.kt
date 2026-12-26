@@ -11,6 +11,21 @@ class Prefs(context: Context) {
         get() = raw.getBoolean("enabled", false)
         set(v) = raw.edit().putBoolean("enabled", v).apply()
 
+    /** Protection was on and something other than the user stopped it. */
+    var interrupted: Boolean
+        get() = raw.getBoolean("interrupted", false)
+        set(v) = raw.edit().putBoolean("interrupted", v).apply()
+
+    /** The step "Skip bank apps" of the setup, also done by skipping any app. */
+    var banksChecked: Boolean
+        get() = raw.getBoolean("banksChecked", false) || excludedApps.isNotEmpty()
+        set(v) = raw.edit().putBoolean("banksChecked", v).apply()
+
+    /** When the latest pause ends; still set if Android stops the app meanwhile. */
+    var pausedUntil: Long
+        get() = raw.getLong("pausedUntil", 0)
+        set(v) = raw.edit().putLong("pausedUntil", v).apply()
+
     var startOnBoot: Boolean
         get() = raw.getBoolean("startOnBoot", true)
         set(v) = raw.edit().putBoolean("startOnBoot", v).apply()

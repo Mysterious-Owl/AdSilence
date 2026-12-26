@@ -16,5 +16,8 @@
     <color name="power_on_bottom">#46BF9A</color>
     <color name="power_off_top">#9AA7A1</color>
     <color name="power_off_bottom">#7F8D86</color>
+    <color name="power_warning_top">#F2BE63</color>
+    <color name="power_warning_bottom">#DB9A35</color>
+    <color name="warning">#F0B45A</color>
     <color name="power_wave">#33FFFFFF</color>
 </resources>

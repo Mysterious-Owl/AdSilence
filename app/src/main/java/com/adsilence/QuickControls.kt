@@ -17,6 +17,7 @@ object QuickControls {
         main.post {
             ShieldTile.listening?.render()
             onChange?.invoke()
+            StatusNotification.update(context)
         }
         val manager = AppWidgetManager.getInstance(context) ?: return
         val ids = manager.getAppWidgetIds(ComponentName(context, ShieldWidget::class.java))

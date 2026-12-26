@@ -21,54 +21,77 @@ import kotlin.math.sin
 
 /**
  * The main button. Off, its waves are noisy and grey; switching on settles them into a slow,
- * calm swell. Honours the system setting that turns animations off.
+ * calm swell. Amber and without waves means that ads are not being blocked although they should
+ * be. Honours the system setting that turns animations off.
  */
 class PowerView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
-    private val onTop = context.getColor(R.color.power_on_top)
-    private val onBottom = context.getColor(R.color.power_on_bottom)
-    private val offTop = context.getColor(R.color.power_off_top)
-    private val offBottom = context.getColor(R.color.power_off_bottom)
+    /** [halo] and [waves]: how visible they are. Without a halo the waves are noisy. */
+    enum class Look(val top: Int, val bottom: Int, val halo: Float, val waves: Float) {
+        OFF(R.color.power_off_top, R.color.power_off_bottom, 0f, 1f),
+        WARNING(R.color.power_warning_top, R.color.power_warning_bottom, 1f, 0f),
+        ON(R.color.power_on_top, R.color.power_on_bottom, 1f, 1f),
+    }
 
     private val disc = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = onTop }
+    private val halo = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.power_wave) }
+    private val waveAlpha = wave.alpha
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getColor(R.color.on_accent)
         textAlign = Paint.Align.CENTER
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 22f, resources.displayMetrics)
+        textSize = sp(LABEL_SP)
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
     private val circle = Path()
     private val swell = Path()
 
-    private var on: Boolean? = null // unknown until the first call to setOn
-    private var calm = 0f // 0 = noisy and off, 1 = calm and on
+    private var look: Look? = null // unknown until the first call to show
+    private var text = ""
+    private var detail: String? = null
+    private var top = 0
+    private var bottom = 0
+    private var calm = 0f // 0 = noisy and without a halo, 1 = calm
+    private var waves = 0f
     private var time = 0f // seconds of wave motion
     private var lastFrame = 0L
     private var transition: ValueAnimator? = null
 
-    fun setOn(value: Boolean) {
-        if (on == value) return
-        val first = on == null
-        on = value
-        contentDescription = context.getString(if (value) R.string.turn_off else R.string.turn_on)
-        transition?.cancel()
-        val target = if (value) 1f else 0f
-        if (first) {
-            calm = target
-            updateDisc()
-            return
+    /** [detail] is a smaller second line. Screen readers get [label] only, as it may change every second. */
+    fun show(look: Look, label: String, detail: String? = null) {
+        if (text != label || this.detail != detail) {
+            if (text != label) contentDescription = label
+            text = label
+            this.detail = detail
+            invalidate()
         }
-        transition = ValueAnimator.ofFloat(calm, target).apply {
+        if (this.look == look) return
+        val first = this.look == null
+        this.look = look
+        transition?.cancel()
+        val fromTop = top
+        val fromBottom = bottom
+        val fromCalm = calm
+        val fromWaves = waves
+        val toTop = context.getColor(look.top)
+        val toBottom = context.getColor(look.bottom)
+        fun step(f: Float) {
+            top = mix(fromTop, toTop, f)
+            bottom = mix(fromBottom, toBottom, f)
+            calm = fromCalm + (look.halo - fromCalm) * f
+            waves = fromWaves + (look.waves - fromWaves) * f
+            updateDisc()
+        }
+        if (first) return step(1f)
+        transition = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 900
             interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-            addUpdateListener {
-                calm = it.animatedValue as Float
-                updateDisc()
-            }
+            addUpdateListener { step(it.animatedValue as Float) }
             start()
         }
     }
+
+    private fun sp(size: Float) =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
 
     override fun performClick(): Boolean {
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -91,7 +114,7 @@ class PowerView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         super.onDetachedFromWindow()
     }
 
-    private val radius get() = min(width, height) / 2f * 0.8f
+    private val radius get() = min(width, height) / 2f * DISC
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         circle.reset()
@@ -104,16 +127,16 @@ class PowerView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         val cy = height / 2f
         disc.shader = LinearGradient(
             0f, cy - radius, 0f, cy + radius,
-            mix(offTop, onTop), mix(offBottom, onBottom), Shader.TileMode.CLAMP,
+            top, bottom, Shader.TileMode.CLAMP,
         )
         invalidate()
     }
 
-    private fun mix(from: Int, to: Int): Int {
+    private fun mix(from: Int, to: Int, f: Float): Int {
         fun channel(shift: Int): Int {
             val a = from shr shift and 0xff
             val b = to shr shift and 0xff
-            return (a + (b - a) * calm).toInt() shl shift
+            return (a + (b - a) * f).toInt() shl shift
         }
         return channel(24) or channel(16) or channel(8) or channel(0)
     }
@@ -128,20 +151,32 @@ class PowerView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         val cy = height / 2f
         val r = radius
         val room = min(width, height) / 2f - r
+        halo.color = top
         for (ring in 1..2) {
-            halo.alpha = (calm * 46 / ring).toInt()
-            canvas.drawCircle(cx, cy, r + room * calm * (ring / 2f) * (0.86f + 0.14f * sin(time * 1.3f - ring)), halo)
+            halo.alpha = (calm * 64 / ring).toInt()
+            canvas.drawCircle(cx, cy, r + room * calm * (ring / 2f) * (0.95f + 0.05f * sin(time * 1.3f - ring)), halo)
         }
         canvas.drawCircle(cx, cy, r, disc)
 
         canvas.save()
         canvas.clipPath(circle)
-        for (layer in 0..2) drawWave(canvas, layer, cx, cy, r)
+        wave.alpha = (waveAlpha * waves).toInt()
+        if (wave.alpha > 0) for (layer in 0..2) drawWave(canvas, layer, cx, cy, r)
         canvas.restore()
 
-        val text = contentDescription ?: ""
-        canvas.drawText(text, 0, text.length, cx, cy - (label.ascent() + label.descent()) / 2, label)
+        val below = detail
+        val middle = if (below == null) cy else cy - r * 0.14f
+        drawLine(canvas, text, LABEL_SP, cx, middle, r)
+        if (below != null) drawLine(canvas, below, DETAIL_SP, cx, cy + r * 0.2f, r)
         if (moving) postInvalidateDelayed(FRAME_MS)
+    }
+
+    /** Centred on [y], and smaller if large system fonts would push it out of the circle. */
+    private fun drawLine(canvas: Canvas, line: String, size: Float, cx: Float, y: Float, r: Float) {
+        label.textSize = sp(size)
+        val width = label.measureText(line)
+        if (width > r * 1.7f) label.textSize *= r * 1.7f / width
+        canvas.drawText(line, cx, y - (label.ascent() + label.descent()) / 2, label)
     }
 
     private fun drawWave(canvas: Canvas, layer: Int, cx: Float, cy: Float, r: Float) {
@@ -164,6 +199,9 @@ class PowerView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     private companion object {
         const val STEPS = 56
+        const val DISC = 176f / 210 // the rest is for the halo
+        const val LABEL_SP = 21f
+        const val DETAIL_SP = 15f
         const val FRAME_MS = 33L // about 30 frames a second is smooth enough and spares the battery
     }
 }

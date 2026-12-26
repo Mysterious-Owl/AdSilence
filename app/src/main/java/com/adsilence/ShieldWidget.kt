@@ -12,8 +12,8 @@ import android.widget.RemoteViews
 /** On/off, pause and blocking strength. Widgets cannot hold a slider, so each strength is a button. */
 class ShieldWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { show(context, manager, it) }
         if (Prefs(context).startOnBoot) AdVpnService.recover(context)
+        ids.forEach { show(context, manager, it) }
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -44,8 +44,9 @@ class ShieldWidget : AppWidgetProvider() {
         }
 
         private fun views(context: Context, tall: Boolean): RemoteViews {
+            val state = Protection.now(context)
             val on = AdVpnService.running
-            val paused = AdVpnService.pausedUntil != 0L
+            val paused = state == Protection.PAUSED
             val toggle = if (on) {
                 PendingIntent.getService(context, 1, AdVpnService.stopIntent(context), FLAGS)
             } else {
@@ -54,16 +55,31 @@ class ShieldWidget : AppWidgetProvider() {
             val pause = if (paused) {
                 PendingIntent.getForegroundService(context, 4, Intent(context, AdVpnService::class.java), FLAGS)
             } else {
-                PendingIntent.getService(context, 5, AdVpnService.pauseIntent(context), FLAGS)
+                PendingIntent.getActivity(context, 5, Intent(context, PauseActivity::class.java), FLAGS)
             }
             val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), FLAGS)
             val today = formatNumber(Stats.today().blocked)
-            val status = if (on) R.string.widget_on else if (paused) R.string.widget_paused else R.string.widget_off
+            val status = when {
+                state == Protection.BLOCKING -> R.string.widget_on
+                paused -> R.string.widget_paused
+                state.needsAttention -> R.string.widget_not_blocking
+                else -> R.string.widget_off
+            }
+            val detail = when {
+                paused -> Pause.backOnAt(context)
+                state.needsAttention -> context.getString(state.short)
+                else -> context.getString(R.string.widget_count, today)
+            }
+            val background = when {
+                state == Protection.BLOCKING -> R.drawable.widget_on
+                state.needsAttention -> R.drawable.widget_warning
+                else -> R.drawable.widget_off
+            }
             return RemoteViews(context.packageName, R.layout.widget).apply {
-                setInt(R.id.widget_power, "setBackgroundResource", if (on) R.drawable.widget_on else R.drawable.widget_off)
+                setInt(R.id.widget_power, "setBackgroundResource", background)
                 setContentDescription(R.id.widget_power, context.getString(if (on) R.string.turn_off else R.string.turn_on))
                 setTextViewText(R.id.widget_status, context.getString(status))
-                setTextViewText(R.id.widget_count, context.getString(R.string.widget_count, today))
+                setTextViewText(R.id.widget_count, detail)
                 setOnClickPendingIntent(R.id.widget_power, toggle)
                 setOnClickPendingIntent(R.id.widget_text, open)
 

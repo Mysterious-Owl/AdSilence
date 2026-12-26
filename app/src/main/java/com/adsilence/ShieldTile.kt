@@ -44,9 +44,16 @@ class ShieldTile : TileService() {
 
     fun render() {
         val tile = qsTile ?: return
-        val on = AdVpnService.running
-        tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(if (on) R.string.tile_on else R.string.tile_off)
+        val state = Protection.now(this)
+        // Lit up only while ads are really blocked. A tap still turns it off when it is on.
+        tile.state = if (state == Protection.BLOCKING) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        val subtitle = when {
+            state == Protection.BLOCKING -> R.string.tile_on
+            state == Protection.PAUSED -> R.string.widget_paused
+            state.needsAttention -> R.string.tile_not_blocking
+            else -> R.string.tile_off
+        }
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = getString(subtitle)
         tile.updateTile()
     }
 

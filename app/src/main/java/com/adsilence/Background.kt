@@ -36,7 +36,7 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED -> prefs.enabled
             else -> false
         }
-        if (wanted && VpnService.prepare(context) == null) AdVpnService.start(context)
+        if (wanted && VpnService.prepare(context) == null) AdVpnService.startAgain(context)
     }
 }
 

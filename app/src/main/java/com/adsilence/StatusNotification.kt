@@ -1,5 +1,6 @@
 package com.adsilence
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -17,16 +18,33 @@ import android.os.Build
 object StatusNotification {
     private const val CHANNEL = "background"
     private const val ID = 1
+    private var shown: Protection? = null // main thread only
 
     fun show(service: Service) {
         createChannel(service)
-        val notification = build(service, paused = AdVpnService.pausedUntil != 0L)
+        val state = currentState(service)
+        val notification = build(service, state)
+        shown = state
         if (Build.VERSION.SDK_INT >= 34) {
             service.startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {
             service.startForeground(ID, notification)
         }
     }
+
+    /** Corrects the text when the state changed while the service keeps running. */
+    @SuppressLint("NotificationPermission", "MissingPermission") // without it, Android just does not show it
+    fun update(context: Context) {
+        val active = AdVpnService.running || AdVpnService.pausedUntil != 0L
+        val state = currentState(context)
+        if (!active || state == shown) return
+        shown = state
+        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, state))
+    }
+
+    /** The service shows its notification just before the VPN is up. */
+    private fun currentState(context: Context) =
+        Protection.now(context).takeIf { AdVpnService.running || it == Protection.PAUSED } ?: Protection.STARTING
 
     fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
@@ -40,22 +58,23 @@ object StatusNotification {
         )
     }
 
-    private fun build(context: Context, paused: Boolean): Notification {
-        fun action(id: Int, title: Int, intent: Intent) = Notification.Action.Builder(
-            null, context.getString(title), PendingIntent.getService(context, id, intent, PendingIntent.FLAG_IMMUTABLE),
-        ).build()
-        val title = if (paused) R.string.notification_paused else R.string.notification_title
+    private fun build(context: Context, state: Protection): Notification {
+        fun action(title: Int, intent: PendingIntent) =
+            Notification.Action.Builder(null, context.getString(title), intent).build()
+        fun service(id: Int, intent: Intent) = PendingIntent.getService(context, id, intent, PendingIntent.FLAG_IMMUTABLE)
+        val paused = state == Protection.PAUSED
+        val choosePause = Intent(context, PauseActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_logo)
-            .setContentTitle(context.getString(title))
+            .setContentTitle(context.getString(if (paused) R.string.notification_paused else state.title))
             .setContentText(context.getString(R.string.notification_text))
             .setContentIntent(openApp(context))
             .setOngoing(true)
             .addAction(
-                if (paused) action(2, R.string.resume, Intent(context, AdVpnService::class.java))
-                else action(3, R.string.pause, AdVpnService.pauseIntent(context)),
+                if (paused) action(R.string.resume, service(2, Intent(context, AdVpnService::class.java)))
+                else action(R.string.pause, PendingIntent.getActivity(context, 3, choosePause, PendingIntent.FLAG_IMMUTABLE)),
             )
-            .addAction(action(1, R.string.turn_off, AdVpnService.stopIntent(context)))
+            .addAction(action(R.string.turn_off, service(1, AdVpnService.stopIntent(context))))
             .build()
     }
 }
