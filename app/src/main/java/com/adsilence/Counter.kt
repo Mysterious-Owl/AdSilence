@@ -1,26 +1,34 @@
 package com.adsilence
 
 import android.animation.ValueAnimator
-import android.widget.TextView
 
-/** Rolls a number up to its new value. */
-class Counter(private val view: TextView) {
-    private var target = -1L
+/** Rolls a pair of numbers up to their new values. [render] puts them on the screen. */
+class Counter(private val render: (first: Long, second: Long) -> Unit) {
+    private var target: Pair<Long, Long>? = null
     private var animator: ValueAnimator? = null
 
-    fun show(value: Long) {
-        if (value == target) return
-        val from = target.coerceAtLeast(0)
-        target = value
+    fun show(first: Long, second: Long) {
+        val next = first to second
+        if (next == target) return
+        val from = target ?: (0L to 0L)
+        target = next
         animator?.cancel()
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 600
             addUpdateListener {
-                // Finish on the exact value, which a float could not represent.
                 val f = it.animatedFraction
-                view.text = formatNumber(if (f >= 1f) value else from + ((value - from) * f).toLong())
+                render(between(from.first, first, f), between(from.second, second, f))
             }
             start()
         }
     }
+
+    /** Stops drawing; the next [show] starts over. */
+    fun stop() {
+        animator?.cancel()
+        target = null
+    }
+
+    // Finish on the exact value, which a float could not represent.
+    private fun between(from: Long, to: Long, f: Float) = if (f >= 1f) to else from + ((to - from) * f).toLong()
 }

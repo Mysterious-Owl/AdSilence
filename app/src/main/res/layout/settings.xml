@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical">
+
+        <ImageButton
+            android:id="@+id/back"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-4dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/settings"
+            android:textColor="@color/text"
+            android:textSize="20sp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingBottom="20dp">
+
+            <LinearLayout style="@style/Card">
+
+                <LinearLayout style="@style/InfoRow">
+
+                    <TextView
+                        android:id="@+id/dns"
+                        style="@style/MenuRowBesideInfo"
+                        android:drawableStart="@drawable/ic_lock"
+                        android:text="@string/dns_off" />
+
+                    <ImageButton
+                        android:id="@+id/dns_info"
+                        style="@style/InfoButton"
+                        android:contentDescription="@string/about_dns" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/InfoRow">
+
+                    <Switch
+                        android:id="@+id/strict_dns"
+                        style="@style/MenuRowBesideInfo"
+                        android:drawableStart="@drawable/ic_lock"
+                        android:text="@string/strict_dns" />
+
+                    <ImageButton
+                        android:id="@+id/strict_dns_info"
+                        style="@style/InfoButton"
+                        android:contentDescription="@string/about_strict_dns" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/InfoRow">
+
+                    <Switch
+                        android:id="@+id/block_bypass"
+                        style="@style/MenuRowBesideInfo"
+                        android:drawableStart="@drawable/ic_bypass"
+                        android:text="@string/block_bypass" />
+
+                    <ImageButton
+                        android:id="@+id/block_bypass_info"
+                        style="@style/InfoButton"
+                        android:contentDescription="@string/about_block_bypass" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView
+                    android:id="@+id/add_tile"
+                    style="@style/MenuRow"
+                    android:drawableStart="@drawable/ic_tile"
+                    android:text="@string/add_tile" />
+
+                <TextView
+                    android:id="@+id/add_widget"
+                    style="@style/MenuRow"
+                    android:drawableStart="@drawable/ic_widget"
+                    android:text="@string/add_widget" />
+
+                <Switch
+                    android:id="@+id/boot"
+                    style="@style/MenuRow"
+                    android:drawableStart="@drawable/ic_boot"
+                    android:text="@string/start_on_boot" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView
+                    android:id="@+id/strength_info"
+                    style="@style/MenuRow"
+                    android:drawableStart="@drawable/ic_strength"
+                    android:text="@string/about_strength" />
+
+                <TextView
+                    android:id="@+id/open_sources"
+                    style="@style/MenuRow"
+                    android:drawableStart="@drawable/ic_lists"
+                    android:text="@string/filter_lists" />
+
+                <TextView
+                    android:id="@+id/lists"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="62dp"
+                    android:paddingEnd="20dp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/update"
+                    style="@style/TonalButton"
+                    android:layout_marginStart="62dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="16dp"
+                    android:text="@string/update_now" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/app_update"
+                style="@style/Card"
+                android:background="@drawable/card"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_update"
+                    android:textColor="@color/text"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/app_update_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

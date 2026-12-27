@@ -2,12 +2,7 @@ package com.adsilence
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
-import android.app.StatusBarManager
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
-import android.graphics.drawable.Icon
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.net.VpnService
@@ -17,11 +12,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
-import android.text.format.DateUtils
+import android.util.TypedValue
 import android.view.View
-import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
 import java.text.NumberFormat
 
 class MainActivity : Activity() {
@@ -32,65 +25,36 @@ class MainActivity : Activity() {
             handler.postDelayed(this, 1000)
         }
     }
+    private val today = Counter { blocked, total ->
+        setText(R.id.detail, getString(if (AdVpnService.running) R.string.today_count else R.string.today_count_off, formatNumber(blocked), formatNumber(total)))
+    }
     private lateinit var power: PowerView
-    private lateinit var blockedToday: Counter
-    private lateinit var requestsToday: Counter
     private lateinit var strength: StrengthControl
+
+    /** What tapping the warning does; depends on what it says. */
+    private var solveWarning: () -> Unit = {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.main)
         power = findViewById(R.id.power)
-        blockedToday = Counter(findViewById(R.id.blocked_today))
-        requestsToday = Counter(findViewById(R.id.requests_today))
-
         onClick(R.id.power) { toggle() }
-        onClick(R.id.pause) { AdVpnService.pause(this) }
-        onClick(R.id.dns) { chooseDns() }
-        onClick(R.id.battery) { askToRunFreely() }
-        onClick(R.id.update) {
-            ListUpdater.updateInBackground(this)
-            refresh()
-        }
-        onClick(R.id.warning) { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
-        onClick(R.id.stats) { open(AnalyticsActivity::class.java) }
+        onClick(R.id.fix) { Protection.now(this).fix?.let(::solve) }
+        onClick(R.id.leave_off) { AdVpnService.leaveOff(this) }
+        onClick(R.id.pause) { open(PauseActivity::class.java) }
+        onClick(R.id.setup_on) { turnOn() }
+        onClick(R.id.setup_battery) { askToRunFreely() }
+        onClick(R.id.setup_banks) { open(AppsActivity::class.java) }
+        onClick(R.id.warning) { solveWarning() }
+        onClick(R.id.open_settings) { open(SettingsActivity::class.java) }
+        // Before Android 10 the app behind a lookup is not known, so go straight to the full list.
+        onClick(R.id.open_fix) { open(if (Build.VERSION.SDK_INT >= 29) FixActivity::class.java else LogActivity::class.java) }
         onClick(R.id.open_analytics) { open(AnalyticsActivity::class.java) }
-        onClick(R.id.open_log) { open(LogActivity::class.java) }
-        onClick(R.id.open_allowed) { open(AllowedActivity::class.java) }
-        onClick(R.id.open_apps) { open(AppsActivity::class.java) }
-        onClick(R.id.open_sources) { open(SourcesActivity::class.java) }
-        onClick(R.id.add_tile) { addTile() }
-        onClick(R.id.add_widget) { addWidget() }
-        onSwitch(R.id.boot, Prefs(this).startOnBoot) { Prefs(this).startOnBoot = it }
-        onSwitch(R.id.strict_dns, Prefs(this).strictDns) {
-            Prefs(this).strictDns = it
-            AdVpnService.restartIfRunning(this)
-        }
-        onSwitch(R.id.block_bypass, Prefs(this).blockDnsBypass) {
-            Prefs(this).blockDnsBypass = it
-            ListUpdater.updateInBackground(this) // also restarts the VPN
-            refresh()
-        }
+        onClick(R.id.open_exceptions) { open(ExceptionsActivity::class.java) }
+        Updates.checkDaily(this)
         strength = StrengthControl(this, ::refresh)
-        onClick(R.id.strength_info) { explain(R.string.strength, R.string.strength_info) }
-        onClick(R.id.dns_info) { explain(R.string.dns_name, R.string.dns_info) }
-        onClick(R.id.strict_dns_info) { explain(R.string.strict_dns, R.string.strict_dns_info) }
-        onClick(R.id.block_bypass_info) { explain(R.string.block_bypass, R.string.block_bypass_info) }
         if (Filter.size == 0 && !ListUpdater.updating) ListUpdater.updateInBackground(this)
     }
-
-    private fun explain(title: Int, message: Int) {
-        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(R.string.ok, null).show()
-    }
-
-    private fun onClick(id: Int, action: () -> Unit) = findViewById<View>(id).setOnClickListener { action() }
-
-    private fun onSwitch(id: Int, initially: Boolean, action: (Boolean) -> Unit) = findViewById<Switch>(id).run {
-        isChecked = initially
-        setOnCheckedChangeListener { _, on -> action(on) }
-    }
-
-    private fun open(screen: Class<out Activity>) = startActivity(Intent(this, screen))
 
     override fun onResume() {
         super.onResume()
@@ -107,71 +71,31 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
-    private fun toggle() {
-        if (AdVpnService.running) {
-            AdVpnService.stop(this)
-            return
-        }
+    private fun toggle() = if (AdVpnService.running) AdVpnService.stop(this) else turnOn()
+
+    private fun turnOn() {
         val consent = VpnService.prepare(this)
-        if (consent != null) startActivityForResult(consent, VPN_CONSENT) else turnOn()
+        if (consent != null) startActivityForResult(consent, VPN_CONSENT) else AdVpnService.start(this)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != VPN_CONSENT) return
-        if (resultCode == RESULT_OK) turnOn() else toast(R.string.vpn_denied)
+        if (resultCode == RESULT_OK) AdVpnService.start(this) else toast(R.string.vpn_denied)
     }
 
-    private fun turnOn() {
-        AdVpnService.start(this)
+    private fun solve(fix: Fix) = when (fix) {
+        Fix.TURN_ON -> turnOn()
+        Fix.PRIVATE_DNS -> openNetworkSettings()
+        Fix.UPDATE_LISTS -> updateLists()
+        Fix.CHOOSE_LISTS -> open(SourcesActivity::class.java)
     }
 
-    private fun addTile() {
-        if (Build.VERSION.SDK_INT < 33) return toast(R.string.tile_manual)
-        getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, ShieldTile::class.java), getString(R.string.app_name),
-            Icon.createWithResource(this, R.drawable.ic_logo), mainExecutor,
-        ) { result ->
-            when {
-                result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> toast(R.string.tile_exists)
-                result >= StatusBarManager.TILE_ADD_REQUEST_ERROR_MISMATCHED_PACKAGE -> toast(R.string.tile_manual)
-            }
-        }
-    }
+    private fun openNetworkSettings() = startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
 
-    private fun addWidget() {
-        val manager = AppWidgetManager.getInstance(this)
-        val asked = manager.isRequestPinAppWidgetSupported &&
-            manager.requestPinAppWidget(ComponentName(this, ShieldWidget::class.java), null, null)
-        if (!asked) toast(R.string.widget_manual)
-    }
-
-    private fun chooseDns() {
-        val providers = DnsProvider.available
-        AlertDialog.Builder(this)
-            .setTitle(R.string.dns_title)
-            .setSingleChoiceItems(
-                providers.map { getString(it.title) }.toTypedArray(), providers.indexOf(Prefs(this).dnsProvider),
-            ) { dialog, index ->
-                dialog.dismiss()
-                if (providers[index] != Prefs(this).dnsProvider) {
-                    Prefs(this).dnsProvider = providers[index]
-                    AdVpnService.restartIfRunning(this)
-                    refresh()
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun dnsStatus(): String {
-        val provider = Prefs(this).dnsProvider
-        return when {
-            provider == DnsProvider.NETWORK -> getString(R.string.dns_off)
-            AdVpnService.encryptionUnavailable ->
-                getString(if (Prefs(this).strictDns) R.string.dns_strict_failed else R.string.dns_fell_back)
-            else -> getString(R.string.dns_on, getString(provider.title))
-        }
+    private fun updateLists() {
+        ListUpdater.updateInBackground(this)
+        refresh()
     }
 
     private fun runsFreely() =
@@ -185,53 +109,105 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-
     private fun refresh() {
-        val on = AdVpnService.running
-        val privateDns = privateDnsServer()
-        power.setOn(on)
-        text(
-            R.id.status,
-            getString(
-                when {
-                    AdVpnService.pausedUntil != 0L -> R.string.status_paused
-                    !on -> R.string.status_off
-                    privateDns != null -> R.string.status_bypassed
-                    Filter.size == 0 -> R.string.status_no_lists
-                    else -> R.string.status_on
-                },
-            ),
+        val state = Protection.now(this)
+        showPower(state)
+        setText(R.id.status, getString(state.title))
+        if (state == Protection.PAUSED || state.needsAttention) {
+            today.stop()
+            setText(R.id.detail, if (state == Protection.PAUSED) Pause.backOnAt(this) else reason(state))
+        } else {
+            val count = Stats.today()
+            today.show(count.blocked, count.total)
+        }
+        state.fix?.let { setText(R.id.fix, getString(it.label)) }
+        setShown(R.id.fix, state.fix != null)
+        setShown(R.id.leave_off, state == Protection.STOPPED)
+        // Pausing makes no sense while nothing is blocked. Otherwise it keeps its place, so nothing jumps.
+        findViewById<View>(R.id.pause).visibility = when {
+            state.needsAttention -> View.GONE
+            state == Protection.BLOCKING -> View.VISIBLE
+            else -> View.INVISIBLE
+        }
+        // A problem is written larger, with more room.
+        val room = if (state.needsAttention) (6 * resources.displayMetrics.density).toInt() else 0
+        findViewById<TextView>(R.id.status).run {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (state.needsAttention) 21f else 19f)
+            setPadding(0, room, 0, 0)
+        }
+        findViewById<TextView>(R.id.detail).run {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (state.needsAttention) 16f else 14f)
+            setPadding(0, room, 0, 0)
+        }
+
+        showWarning(state)
+        showSetup(state)
+        val prefs = Prefs(this)
+        setText(
+            R.id.exceptions_count,
+            (prefs.excludedApps.size + prefs.allowedDomains.size).let { if (it == 0) "" else formatNumber(it.toLong()) },
         )
-        text(R.id.blocked, getString(R.string.blocked_total, formatNumber(Stats.blockedTotal)))
-        findViewById<View>(R.id.pause).visibility = if (on) View.VISIBLE else View.INVISIBLE
-        findViewById<View>(R.id.battery).visibility = if (runsFreely()) View.GONE else View.VISIBLE
-        val today = Stats.today()
-        blockedToday.show(today.blocked)
-        requestsToday.show(today.total)
-
-        findViewById<View>(R.id.warning).visibility = if (privateDns == null) View.GONE else View.VISIBLE
-        if (privateDns != null) text(R.id.warning, getString(R.string.private_dns_warning, privateDns))
-
-        text(R.id.dns, dnsStatus())
-        findViewById<View>(R.id.strict_dns).isEnabled = Prefs(this).dnsProvider != DnsProvider.NETWORK
-        text(R.id.lists, listStatus())
-        findViewById<View>(R.id.update).isEnabled = !ListUpdater.updating
     }
 
-    private fun listStatus(): CharSequence {
-        if (ListUpdater.updating) return getString(R.string.updating)
-        ListUpdater.lastError?.let { return it }
-        if (Filter.size == 0) return getString(R.string.lists_none)
-        val size = formatNumber(Filter.size.toLong())
-        val updated = Prefs(this).lastUpdate
-        return if (updated == 0L) getString(R.string.lists_ready_undated, size)
-        else getString(R.string.lists_ready, size, DateUtils.getRelativeTimeSpanString(updated))
+    /**
+     * What is left of the setup. Only the background permission is worth a place here while all is
+     * well: without it, blocking may stop.
+     */
+    private fun showSetup(state: Protection) {
+        val runsFreely = runsFreely()
+        val banksChecked = Prefs(this).banksChecked
+        setShown(R.id.setup, !runsFreely || state.needsAttention && !banksChecked)
+        showStep(R.id.setup_on, AdVpnService.running)
+        showStep(R.id.setup_battery, runsFreely)
+        showStep(R.id.setup_banks, banksChecked)
     }
 
-    private fun text(id: Int, value: CharSequence) {
-        val view = findViewById<TextView>(id)
-        if (view.text.toString() != value.toString()) view.text = value
+    private fun showStep(id: Int, done: Boolean) = findViewById<TextView>(id).run {
+        if (tag == done) return
+        tag = done
+        setCompoundDrawablesRelativeWithIntrinsicBounds(if (done) R.drawable.ic_done else R.drawable.ic_todo, 0, 0, 0)
+        contentDescription = if (done) "$text, ${getString(R.string.setup_done)}" else null
+        isClickable = !done
+    }
+
+    private fun showPower(state: Protection) {
+        val look = when {
+            state.needsAttention -> PowerView.Look.WARNING
+            state == Protection.BLOCKING -> PowerView.Look.ON
+            else -> PowerView.Look.OFF
+        }
+        val label = when {
+            state == Protection.PAUSED -> R.string.resume_short
+            AdVpnService.running -> R.string.turn_off
+            else -> R.string.turn_on
+        }
+        val countdown = if (state != Protection.PAUSED) null
+        else getString(R.string.back_on_in, Pause.countdown(Pause.left(AdVpnService.pausedUntil)))
+        power.show(look, getString(label), countdown)
+    }
+
+    private fun reason(state: Protection): String = when {
+        state == Protection.PRIVATE_DNS -> getString(state.reason, AdVpnService.privateDnsServer ?: "")
+        state == Protection.STOPPED && AdVpnService.otherVpnActive(this) -> getString(R.string.reason_other_vpn)
+        else -> getString(state.reason)
+    }
+
+    /** Problems that do not stop the blocking, or that will as soon as it is turned on. */
+    private fun showWarning(state: Protection) {
+        val privateDns = if (state == Protection.PRIVATE_DNS) null else privateDnsServer()
+        val listError = if (state.fix == Fix.UPDATE_LISTS || ListUpdater.updating) null else ListUpdater.lastError
+        val warning: Pair<String, () -> Unit>? = when {
+            privateDns != null -> getString(R.string.private_dns_warning, privateDns) to ::openNetworkSettings
+            listError != null -> getString(R.string.tap_to_retry, listError) to ::updateLists
+            AdVpnService.encryptionUnavailable ->
+                getString(R.string.tap_for_settings, SettingsActivity.dnsProblem(this)) to { open(SettingsActivity::class.java) }
+            else -> null
+        }
+        warning?.let { (text, solve) ->
+            setText(R.id.warning, text)
+            solveWarning = solve
+        }
+        setShown(R.id.warning, warning != null)
     }
 
     /** A manually chosen Private DNS server is used instead of ours, which defeats blocking. */
