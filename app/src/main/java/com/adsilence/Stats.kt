@@ -71,6 +71,14 @@ object Stats {
     fun recentlyBlocked() = recentlyBlocked.newestFirst()
     fun recentFor(app: String) = recentByApp[app]?.newestFirst().orEmpty()
 
+    /** Apps with the servers blocked for them, both newest first. */
+    fun appsByLatestBlock() = byLatestBlock(recentByApp.mapValues { it.value.newestFirst() })
+
+    fun byLatestBlock(logs: Map<String, List<RequestLog.Entry>>): List<Pair<String, List<RequestLog.Entry>>> =
+        logs.map { (app, log) -> app to log.filter { it.blocked } }
+            .filter { it.second.isNotEmpty() }
+            .sortedByDescending { it.second.first().lastSeen }
+
     /** Counts per app for the last [days] days, today included. */
     fun lastDays(days: Int) = usage.since(currentDay() - days + 1)
 

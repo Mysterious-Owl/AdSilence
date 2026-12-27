@@ -8,11 +8,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import java.net.IDN
 
 class Row(
     val key: String,
@@ -79,23 +81,64 @@ abstract class ListScreen(private val titleRes: Int, private val hintRes: Int) :
     }
 
     protected abstract fun onRowClick(row: Row)
-
-    protected fun setAllowed(domains: Set<String>) {
-        Filter.setAllowed(this, domains)
-        AdVpnService.restartIfRunning(this)
-    }
-
-    protected fun confirmAllow(domain: String) {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.allow_title, domain))
-            .setMessage(R.string.allow_message)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.allow) { _, _ ->
-                setAllowed(Prefs(this).allowedDomains + domain)
-                Toast.makeText(this, getString(R.string.allowed_toast, domain), Toast.LENGTH_SHORT).show()
-            }
-            .show()
-    }
-
-    protected fun toggled(set: Set<String>, item: String) = if (item in set) set - item else set + item
 }
+
+/** [onDone] runs after the user agreed, for screens that show what is allowed. Says which lists block it. */
+fun Activity.confirmAllow(domain: String, onDone: () -> Unit) {
+    val dialog = AlertDialog.Builder(this)
+        .setTitle(getString(R.string.allow_title, domain))
+        .setMessage(R.string.allow_message)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.allow) { _, _ ->
+            setAllowed(Prefs(this).allowedDomains + domain)
+            Toast.makeText(this, getString(R.string.allowed_toast, domain), Toast.LENGTH_SHORT).show()
+            onDone()
+        }
+        .show()
+    val app = applicationContext
+    Thread {
+        val lists = ListUpdater.listsBlocking(app, domain).joinToString { getString(it.title) }
+        if (lists.isNotEmpty()) runOnUiThread {
+            if (dialog.isShowing) dialog.setMessage(getString(R.string.allow_message_lists, lists, getString(R.string.allow_message)))
+        }
+    }.start()
+}
+
+fun Activity.confirmRemove(domain: String, onDone: () -> Unit) {
+    AlertDialog.Builder(this)
+        .setTitle(getString(R.string.remove_title, domain))
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.remove) { _, _ ->
+            setAllowed(Prefs(this).allowedDomains - domain)
+            onDone()
+        }
+        .show()
+}
+
+/** Offers to allow a server, or to take that back. */
+fun Activity.changeAllowed(domain: String, onDone: () -> Unit) = when {
+    domain in Prefs(this).allowedDomains -> confirmRemove(domain, onDone)
+    Filter.isAllowed(domain) -> Unit // through a domain above it
+    else -> confirmAllow(domain, onDone)
+}
+
+fun Activity.setAllowed(domains: Set<String>) {
+    Filter.setAllowed(this, domains)
+    AdVpnService.restartIfRunning(this)
+}
+
+/** The site in [input], as a bare domain. Accepts a pasted link too. Null, with a message, if it is not one. */
+fun Activity.typedSite(input: EditText): String? {
+    val typed = input.text.toString().trim().lowercase()
+        .substringAfter("://").substringBefore('/').substringBefore(':').removePrefix("www.")
+    val domain = try {
+        IDN.toASCII(typed) // names in other scripts are looked up in this form
+    } catch (_: IllegalArgumentException) {
+        ""
+    }
+    if (FilterParser.isDomain(domain)) return domain
+    input.error = getString(R.string.invalid_domain)
+    return null
+}
+
+fun toggled(set: Set<String>, item: String) = if (item in set) set - item else set + item
