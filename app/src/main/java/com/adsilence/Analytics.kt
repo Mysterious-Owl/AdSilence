@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.RadioGroup
@@ -44,6 +45,7 @@ class AnalyticsActivity : ListScreen(R.string.app_activity, R.string.usage_hint)
     private val infos = HashMap<String, AppInfo>() // used on the loader thread only
     private val loader = Executors.newSingleThreadExecutor()
     private var days = 1
+    private lateinit var swipe: Swipe
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +60,7 @@ class AnalyticsActivity : ListScreen(R.string.app_activity, R.string.usage_hint)
                 refresh()
             }
         }
+        swipe = Swipe(findViewById(R.id.page), ::canMove, ::move)
         findViewById<TextView>(R.id.legend).apply {
             visibility = View.VISIBLE
             text = SpannableStringBuilder()
@@ -71,6 +74,25 @@ class AnalyticsActivity : ListScreen(R.string.app_activity, R.string.usage_hint)
             setText(R.string.clear)
             setOnClickListener { confirmClear() }
         }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (swipe.handle(event)) {
+            if (swipe.justStarted) { // the list below must not also see a tap or a scroll
+                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+            }
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private val periods get() = findViewById<RadioGroup>(R.id.periods)
+    private fun neighbour(step: Int) = periods.run { getChildAt(indexOfChild(findViewById(checkedRadioButtonId)) + step) }
+    private fun canMove(step: Int) = neighbour(step) != null
+    private fun move(step: Int) {
+        neighbour(step)?.let { periods.check(it.id) }
     }
 
     override fun onResume() {
@@ -89,6 +111,8 @@ class AnalyticsActivity : ListScreen(R.string.app_activity, R.string.usage_hint)
             visibility = View.VISIBLE
             text = summary(usage.values.total())
         }
+        findViewById<TextView>(R.id.hint).text =
+            getString(R.string.usage_hint_total, getString(R.string.usage_hint), formatNumber(Stats.blockedTotal))
         loader.execute {
             val busiest = usage.values.maxOfOrNull { it.total } ?: 1
             val rows = usage.entries.sortedByDescending { it.value.total }.map { (app, c) ->
@@ -154,15 +178,20 @@ class AppDetailActivity : ListScreen(R.string.app_activity, R.string.detail_hint
             .setText(if (app in Prefs(this).excludedApps) R.string.include_app else R.string.exclude_app)
         show(
             Stats.recentFor(app).map {
-                val state = if (it.blocked) R.string.domain_blocked else R.string.domain_allowed
-                Row(it.domain, it.domain, getString(state, it.count))
+                val state = when {
+                    it.blocked && Filter.isAllowed(it.domain) -> getString(R.string.allowed_now)
+                    it.blocked -> getString(R.string.domain_blocked, it.count)
+                    else -> getString(R.string.domain_allowed, it.count)
+                }
+                Row(it.domain, it.domain, state)
             },
             R.string.detail_empty,
         )
     }
 
     override fun onRowClick(row: Row) {
-        if (Filter.shouldBlock(row.key)) confirmAllow(row.key)
+        val wasBlocked = Stats.recentFor(app).any { it.domain == row.key && it.blocked }
+        if (wasBlocked || row.key in Prefs(this).allowedDomains) changeAllowed(row.key, ::refresh)
     }
 
     companion object {

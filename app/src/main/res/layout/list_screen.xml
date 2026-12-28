@@ -22,6 +22,7 @@
             android:id="@+id/title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="-4dp"
             android:layout_weight="1"
             android:textColor="@color/text"
             android:fontFamily="sans-serif-medium"
@@ -54,6 +55,13 @@
         <RadioButton android:id="@+id/period_week" style="@style/Period" android:text="@string/period_week" />
         <RadioButton android:id="@+id/period_month" style="@style/Period" android:text="@string/period_month" />
     </RadioGroup>
+
+    <LinearLayout
+        android:id="@+id/page"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
     <TextView
         android:id="@+id/summary"
@@ -143,4 +151,5 @@
             android:textColor="@color/text_muted"
             android:textSize="16sp" />
     </FrameLayout>
+    </LinearLayout>
 </LinearLayout>
