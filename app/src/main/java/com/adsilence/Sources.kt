@@ -66,6 +66,29 @@ object Sources {
         return if (prefs.blockDnsBypass) lists + BYPASS else lists
     }
 
+    private fun owns(source: Source, file: File) =
+        file.name == "${source.id}.txt" || file.name.startsWith("${source.id}--")
+
+    private fun files(dir: File) = dir.listFiles().orEmpty().toList()
+
+    /** What [source] takes up, or all lists together. */
+    fun bytes(dir: File, source: Source? = null) =
+        files(dir).filter { source == null || owns(source, it) }.sumOf { it.length() }
+
+    /** Whether [source] by itself blocks [site]. */
+    fun blocks(dir: File, source: Source, site: String): Boolean {
+        val list = Blocklist.Builder()
+        for (file in files(dir)) if (owns(source, file)) file.useLines { FilterParser.parse(it, list) }
+        return list.build().isBlocked(site)
+    }
+
+    /**
+     * Downloads that nothing uses now. When not everything could be fetched ([complete]), leaves
+     * the files of the lists in use alone.
+     */
+    fun unused(dir: File, used: List<File>, sources: List<Source>, complete: Boolean) =
+        files(dir).filter { file -> file !in used && (complete || sources.none { owns(it, file) }) }
+
     /** Until the HaGeZi list of a newly chosen strength is here, the previous one keeps working. */
     fun standIns(dir: File, sources: List<Source>): List<File> {
         val family = ALL.filter { it.url.startsWith(HAGEZI) }

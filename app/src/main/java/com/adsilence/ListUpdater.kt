@@ -14,10 +14,11 @@ object ListUpdater {
     @Volatile var lastError: String? = null
         private set
 
-    fun updateInBackground(context: Context) {
+    /** With [fresh], also replaces the lists that have not changed. */
+    fun updateInBackground(context: Context, fresh: Boolean = false) {
         val app = context.applicationContext
         if (claim()) Thread {
-            runClaimed(app)
+            runClaimed(app, fresh = fresh)
             if (hasMissingLists(app)) UpdateJob.fetchMissing(app) // tries again by itself
         }.start()
     }
@@ -57,13 +58,16 @@ object ListUpdater {
         return !again
     }
 
-    private fun runClaimed(context: Context, offline: Boolean = false) {
+    private fun runClaimed(context: Context, offline: Boolean = false, fresh: Boolean = false) {
         val wasEmpty = Filter.size == 0
+        if (wasEmpty) QuickControls.refresh(context) // the widget says that lists are on their way
         val before = Prefs(context).compiledSources
         var useSaved = offline
+        var fetchAll = fresh
         do {
-            refreshLists(context, useSaved)
+            refreshLists(context, useSaved, fetchAll)
             useSaved = false
+            fetchAll = false
         } while (!release())
         // Android may have cached answers that the new choice of lists would decide differently.
         val chosenAnew = before != Prefs(context).compiledSources
@@ -71,16 +75,16 @@ object ListUpdater {
         QuickControls.refresh(context)
     }
 
-    private fun folder(context: Context) = File(context.filesDir, "lists")
+    fun folder(context: Context) = File(context.filesDir, "lists")
 
     /** On failure the previous blocklist stays active. */
-    private fun refreshLists(context: Context, offline: Boolean) {
+    private fun refreshLists(context: Context, offline: Boolean, fresh: Boolean) {
         val pool = Executors.newFixedThreadPool(4)
         try {
             val prefs = Prefs(context)
             val dir = folder(context).apply { mkdirs() }
             val sources = Sources.enabled(prefs)
-            val downloader = ListDownloader(prefs, dir)
+            val downloader = ListDownloader(prefs, dir, fresh)
             val downloads = sources.map { s -> pool.submit(Callable { downloader.fetch(s, offline) }) }
 
             val failed = ArrayList<String>()
@@ -89,9 +93,9 @@ object ListUpdater {
                 if (!result.complete) failed += context.getString(source.title)
             }
             // Usually nothing changed since yesterday, and then there is nothing to compile.
+            val files = results.flatMap { it.files } + Sources.standIns(dir, sources)
             val ids = sources.map { it.id }.toSet()
             if (results.any { it.changed } || ids != prefs.compiledSources || Filter.size == 0) {
-                val files = results.flatMap { it.files } + Sources.standIns(dir, sources)
                 val parts = files.map { file ->
                     pool.submit(Callable {
                         Blocklist.Builder().also { part -> file.useLines { FilterParser.parse(it, part) } }
@@ -105,9 +109,12 @@ object ListUpdater {
                 Filter.install(context, list)
                 prefs.compiledSources = ids
             }
+            removeUnused(prefs, Sources.unused(dir, files, sources, failed.isEmpty()))
             if (failed.isEmpty() && !offline) prefs.lastUpdate = System.currentTimeMillis()
             lastError = if (failed.isEmpty()) null
-            else context.getString(R.string.update_partial, failed.joinToString())
+            else context.getString(
+                if (results.any { it.refused }) R.string.update_refused else R.string.update_partial, failed.joinToString(),
+            )
         } catch (e: Exception) {
             Log.w(TAG, "List update failed", e)
             lastError = context.getString(R.string.update_failed)
@@ -115,4 +122,15 @@ object ListUpdater {
             pool.shutdownNow()
         }
     }
+
+    private fun removeUnused(prefs: Prefs, files: List<File>) {
+        if (files.isEmpty()) return
+        val edit = prefs.raw.edit()
+        for (file in files) if (file.delete()) edit.remove("etag:${file.name}")
+        edit.apply()
+    }
+
+    /** The lists in use that block [site]. Reads them all, so not for the main thread. */
+    fun listsBlocking(context: Context, site: String): List<Source> =
+        Sources.enabled(Prefs(context)).filter { Sources.blocks(folder(context), it, site) }
 }

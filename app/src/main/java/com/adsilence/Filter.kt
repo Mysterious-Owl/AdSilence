@@ -41,7 +41,8 @@ object Filter {
     fun shouldBlockAlias(host: String, aliases: List<String>) =
         aliases.any(::shouldBlock) && !isAllowed(host) && !blocklist.isExempt(host)
 
-    private fun isAllowed(host: String): Boolean {
+    /** Whether the user allowed [host] or a domain above it. */
+    fun isAllowed(host: String): Boolean {
         val allowed = allowed
         if (allowed.isEmpty()) return false
         var name = host
