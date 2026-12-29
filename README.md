@@ -5,8 +5,9 @@ stays on the phone, looks at which servers apps ask for, and refuses the ones th
 trackers and scams.
 
 <p>
-  <img src="docs/images/main.png" width="260" alt="Main screen: ads are being blocked, with today's counts and the blocking strength">
-  <img src="docs/images/options.png" width="260" alt="Options: app activity, allowed sites, skipped apps, encrypted DNS and more">
+  <img src="docs/images/warning.png" width="220" alt="Main screen: the button is amber because the filter lists could not be downloaded, with a button to try again">
+  <img src="docs/images/pause.png" width="220" alt="Pause blocking for 5 minutes, 30 minutes or 1 hour">
+  <img src="docs/images/fix.png" width="220" alt="Fix an app: the servers blocked for it, with a button to allow one and open the app">
 </p>
 
 ## Install
