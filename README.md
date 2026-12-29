@@ -5,8 +5,8 @@ stays on the phone, looks at which servers apps ask for, and refuses the ones th
 trackers and scams.
 
 <p>
-  <img src="docs/images/main.png" width="260" alt="Main screen: ads are being blocked, with today's counts and the blocking strength slider">
-  <img src="docs/images/options.png" width="260" alt="Options: app activity, allowed sites, excluded apps, encrypted DNS and more">
+  <img src="docs/images/main.png" width="260" alt="Main screen: ads are being blocked, with today's counts and the blocking strength">
+  <img src="docs/images/options.png" width="260" alt="Options: app activity, allowed sites, skipped apps, encrypted DNS and more">
 </p>
 
 ## Install
@@ -14,11 +14,12 @@ trackers and scams.
 1. On your phone, download the APK from the [latest release](https://github.com/Mysterious-Owl/AdSilence/releases/latest).
 2. Open it, and allow installs from your browser if Android asks.
 3. Open AdSilence, tap **Turn on** and accept the VPN request.
-4. Tap **Allow running in the background**, or some phones will put it to sleep and ads come back.
-5. If you use banking or payment apps, open **Excluded apps** and tap **Exclude bank and payment apps**.
+4. Under **Finish setup**, tap **Keep it running in the background**, or some phones will put it to sleep and ads come back.
+5. If you use banking or payment apps, tap **Skip bank apps** there, then **Skip bank and payment apps**.
+   Later you find it under **Skipped apps, sites**.
 
-Needs Android 8.0 or newer. There are no automatic updates: install newer releases over the old one,
-and your settings are kept. The [changelog](CHANGELOG.md) lists what is new.
+Needs Android 8.0 or newer. **App update** in Settings says when a newer version is out and installs it
+after Android has asked you. Your settings are kept. The [changelog](CHANGELOG.md) lists what is new.
 
 ## What it can and cannot block
 
@@ -36,7 +37,7 @@ In a browser, Firefox with uBlock Origin can remove many of them.
 
 ## Features
 
-**Blocking strength.** A slider with four steps. Higher steps block more, and break more.
+**Blocking strength.** Four steps. Higher steps block more, and break more.
 
 | Strength | Domains | Adds |
 |---|---|---|
@@ -45,14 +46,16 @@ In a browser, Firefox with uBlock Origin can remove many of them.
 | Strong | about 369,000 | Many more trackers, crash reports and some marketing links |
 | Maximum | about 381,000 | The largest list |
 
-**Widget and Quick Settings button.** The widget turns blocking on or off, pauses it for five minutes and
+**Widget and Quick Settings button.** The widget turns blocking on or off, pauses it and
 sets the strength. Make it two rows tall to see the strengths.
 
 <img src="docs/images/widget.png" width="360" alt="Widget with on/off, today's blocked count, pause and the four strengths">
 
+**Pause** for 5 minutes, 30 minutes or 1 hour. Blocking turns itself back on.
+
 **App activity.** How many servers each app asked for, and how many were blocked, over 1, 7 or 30 days.
 
-**Excluded apps and allowed sites.** Leave an app out completely, or allow one site everywhere.
+**Skipped apps and allowed sites.** Leave an app out completely, or allow one site everywhere.
 
 **Encrypted DNS** (off by default). Hides your lookups from your internet provider by sending them to
 Cloudflare, Quad9 (Android 14 and newer) or Google. **Only use encrypted DNS** never falls back to ordinary DNS.
@@ -65,21 +68,21 @@ VPN key icon in the status bar also comes from Android.
 
 ## If something stops working
 
-1. Open **Recently blocked** and tap the site to allow it.
-2. Or move **Blocking strength** one step left.
-3. Or add the app under **Excluded apps**.
+1. Tap **Something not working?**, choose the app and allow the server that was blocked last.
+2. Or choose a lower **Blocking strength**.
+3. Or tap **Skip AdSilence for this app** on the same screen.
 
-Some bank apps refuse to run while any VPN is on, even when excluded. Turn AdSilence off for those.
+Some bank apps refuse to run while any VPN is on, even when skipped. Pause AdSilence or turn it off for those.
 
 If nothing is blocked, check that Android's **Private DNS** is set to Off or Automatic. A Private DNS server
-of your own bypasses AdSilence, and the main screen says so.
+of your own bypasses AdSilence, and the main button turns amber and says so.
 
 ## Privacy
 
 - No account, no analytics and no ads.
 - Your traffic does not go through a remote server. Only name lookups are inspected, on the phone.
 - Counts per app are saved for 30 days. The names of sites are kept in memory only and never saved.
-- AdSilence connects to GitHub to download the filter lists, and to the DNS server of your network or the
+- AdSilence connects to GitHub for the filter lists and, at most once a day, to look for a newer version. It also connects to the DNS server of your network or the
   encrypted DNS provider you choose. If a network names no DNS server, it uses Quad9 and Cloudflare.
 
 ## Limits
@@ -88,7 +91,7 @@ of your own bypasses AdSilence, and the main screen says so.
 - Apps that bring their own DNS server can go around the filter. The switch above covers known servers only,
   and addresses built into apps only over IPv4.
 - The name of the encrypted DNS provider itself is looked up unencrypted.
-- Per-app counts need Android 10 or newer. They count lookups, not every connection, and leave out excluded apps.
+- Per-app counts need Android 10 or newer. They count lookups, not every connection, and leave out skipped apps.
 - Separate profiles, such as Samsung's Secure Folder, are probably not covered.
 
 ## Build and test

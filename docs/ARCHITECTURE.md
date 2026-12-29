@@ -17,6 +17,7 @@ AdSilence is Kotlin with platform views and no runtime libraries. All code is in
 
 | Area | Files |
 |---|---|
+| State | `Protection` (whether ads are really blocked, and why not), `Pause` |
 | VPN | `AdVpnService`, `DnsTunnel`, `NetworkWatcher` (DNS servers of the real network), `StatusNotification` |
 | DNS | `Dns`, `IpPacket`, `Bytes`, `Resolver`, `Doh` |
 | Filtering | `Filter`, `Blocklist` (sorted hashes), `FilterParser` |
@@ -24,7 +25,7 @@ AdSilence is Kotlin with platform views and no runtime libraries. All code is in
 | Data | `Prefs`, `Stats`, `Usage` (per app and day), `RequestLog` (memory only), `BankApps` |
 | Background | `Background`: `App`, `BootReceiver`, `UpdateJob` |
 | Main screen | `MainActivity`, `PowerView`, `StrengthControl`, `Counter` |
-| Other screens | `ListScreen` (shared base), `Analytics`, `AppsActivity`, `DomainScreens`, `SourcesActivity` |
+| Other screens | `SettingsActivity`, `PauseActivity`, `FixScreens` (something not working), `ListScreen` (shared base), `Screens` (helpers), `Analytics`, `AppsActivity`, `DomainScreens`, `SourcesActivity` |
 | Outside the app | `QuickControls` (keeps them in step), `ShieldTile`, `ShieldWidget`, `TurnOnActivity` |
 
 ## Things that are easy to break
@@ -33,6 +34,8 @@ AdSilence is Kotlin with platform views and no runtime libraries. All code is in
   or moving `ShieldTile`, `ShieldWidget` or `AdVpnService` to another package removes them from people's phones.
 - **Restarting the VPN.** Replacing a VPN directly lets Android keep its cached answers. `restart()` closes it
   and waits half a second first.
+- **Showing the state.** Take it from `Protection.now()`, not from `AdVpnService.running`: the VPN can run
+  without blocking anything.
 - **`VpnService.prepare()`** disconnects any other VPN. Call it only when the user turns AdSilence on, or when
   no other VPN is active.
 - **The default network** is AdSilence's own VPN once it runs. `NetworkWatcher` therefore asks for the network
@@ -52,7 +55,7 @@ downloaded, the previous one stays in use and a job tries again.
 
 ## Battery
 
-- The tunnel thread sleeps until a lookup arrives. There are no periodic timers.
+- The tunnel thread sleeps until a lookup arrives. There are no periodic timers. A pause sets one alarm.
 - Counters are saved some time after activity: 30 seconds with the screen on, two minutes with it off.
 - The widget is not updated by lookups while the screen is off.
 - The main screen animates at 30 frames a second, and not at all when animations are turned off.
